@@ -17,6 +17,9 @@ dependencies = [
     "scikit-image>=0.24",   # Otsu thresholds
     "scikit-learn>=1.5",    # ROC AUC
     "ipympl>=0.10.0",
+    "torch>=2.4",           # Lab 4 U-Net (uses mps / cuda when available)
+    "torchvision>=0.19",    # ImageNet ResNet-18 backbone
+    "catboost>=1.2.10",
 ]
 
 [dependency-groups]
