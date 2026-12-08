@@ -1,0 +1,123 @@
+\documentclass[10pt]{article}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage[font=small,labelfont=bf]{caption}
+\setlength{\parskip}{0.4ex}
+
+\begin{document}
+\begin{center}
+  {\Large Land Cover Classification Report}\\[0.5ex]
+  Ekaterina Chuprun, 20260946@novaims.unl.pt \quad December 2026
+\end{center}
+
+\section*{Data}
+For this assignment, the following data was used:
+\begin{itemize}\setlength\itemsep{0pt}
+  \item Primary Sentinel-2 data:
+  \begin{itemize}\setlength\itemsep{0pt}
+    \item 5 Feb acquisition (tiles T29TNE and T29TNF): cloudless image of the study area, but lacking the south-east corner;
+    \item 22 Feb acquisition: cloudy image overall, but with a good view of the missing corner, so it was used only for that (Fig.~\ref{fig:data});
+    \item bands B02, B03, B04 and B08, as well as B11 and B12 (originally in 20 m resolution, resampled into the 10 m grid).
+  \end{itemize}
+  \item Additional data used and features:
+  \begin{itemize}\setlength\itemsep{0pt}
+    \item 24 July Sentinel-2, to add summer NDVI as a feature;
+    \item Copernicus DEM in 30 m resolution, to add illumination and slope as features;
+    \item NDVI and MNDWI indices computed from the main Sentinel-2 bands;
+    \item standard deviation with neighbouring pixels ($5\times5$ window, NIR and NDVI).
+  \end{itemize}
+\end{itemize}
+
+\section*{Manual labelling}
+Overall, I created 173 labels manually in QGIS, according to my taste. To do so, I used OSM and Google Satellite layers to cross-check the land use. Several rounds of relabelling and adding samples were conducted after preliminary results. The balance of classes in polygon count and in pixels is shown in Table~\ref{tab:balance}.
+
+\begin{figure}[!htb]
+  \centering
+  \begin{minipage}[c]{0.63\linewidth}\centering
+    \includegraphics[width=\linewidth]{figs/fig1_data.png}
+    \caption{February mosaic and labels.}
+    \label{fig:data}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.34\linewidth}\centering\small
+    \begin{tabular}{lrrr}
+      \toprule
+      Class & Polys & Pixels & \% \\
+      \midrule
+      Built-up  & 35 & 5\,531  & 5.2 \\
+      Cropland  & 33 & 13\,605 & 12.7 \\
+      Forest    & 31 & 18\,366 & 17.1 \\
+      Bare soil & 35 & 9\,468  & 8.8 \\
+      Wetlands  & 21 & 16\,868 & 15.7 \\
+      Water     & 18 & 43\,549 & 40.6 \\
+      \midrule
+      Total     & 173 & 107\,387 & 100 \\
+      \bottomrule
+    \end{tabular}
+    \captionof{table}{Class balance}
+    \label{tab:balance}
+  \end{minipage}
+\end{figure}
+
+\section*{Classification models}
+I tried two approaches: pixel-level classification and deep learning classification.
+
+For pixel level, I compared Random Forest and CatBoost classifiers, which showed similar results, with CatBoost outperforming a little. After some hyperparameter tuning, I ended up with CatBoost in the following configuration:
+
+\begin{center}\small
+  \begin{tabular}{llll}
+    \toprule
+    loss & MultiClass & learning rate & 0.01 \\
+    eval metric & macro F1 & depth & 6 \\
+    class weights & balanced & L2 regularisation & 5 \\
+    iterations & 2500 & early stopping & 500 rounds \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+This model showed 79.6\% accuracy on the ground truth.
+
+In parallel, I trained a U-Net over a pretrained ResNet. The best I could get was a ground-truth accuracy of 77.2\%, with weighted loss, learning rate 0.001, 15 epochs, and flip and rotation augmentation, trained on 128 px chips. I used all features apart from the standard deviation ones, and normalised them with z-score.
+
+The U-Net map was better than the CatBoost one only in crop detection, so I made a fused map: wherever CatBoost predicts cropland (or wetlands), it takes the U-Net label, and every other class comes from CatBoost. This got me 85.2\% accuracy (Fig.~\ref{fig:maps}, Table~\ref{tab:acc}). The final map was exported as a GeoTIFF in EPSG:32629 (UInt8, deflate compression, 10 m, 3884 $\times$ 4389 pixels, class codes 1--6).
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.86\linewidth]{figs/fig2_maps.png}
+  \caption{Maps and accuracy; bottom row: zoom on Aveiro.}
+  \label{fig:maps}
+\end{figure}
+
+\begin{table}[!htb]
+  \centering\small
+  \begin{minipage}{0.3\linewidth}\centering
+    \begin{tabular}{lr}
+      \toprule
+      Model & OA \\
+      \midrule
+      Random Forest & 78.4\% \\
+      CatBoost      & 79.6\% \\
+      U-Net         & 77.2\% \\
+      \textbf{Fused} & \textbf{85.2\%} \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+  \begin{minipage}{0.45\linewidth}\centering
+    \begin{tabular}{lrrr}
+      \toprule
+      Class & Producer's & User's & F1 \\
+      \midrule
+      Built-up  & 88.0\% & 73.3\% & 0.80 \\
+      Cropland  & 82.8\% & 75.0\% & 0.79 \\
+      Forest    & 92.5\% & 90.7\% & 0.92 \\
+      Bare soil & 60.0\% & 93.8\% & 0.73 \\
+      Wetlands  & 100\%  & 92.9\% & 0.96 \\
+      Water     & 88.2\% & 93.8\% & 0.91 \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+  \caption{Accuracy on the ground-truth set.}
+  \label{tab:acc}
+\end{table}
+
+\end{document}
