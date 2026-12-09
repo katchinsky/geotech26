@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geospatial Data Mining Flashcards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one centred column, a module filter and progress meter above a single flip card. */
+:root{
+  --bg:#EDF2F3; --surface:#FFFFFF; --ink:#13262B; --muted:#586D73; --line:#D2DCDF;
+  --accent:#1D6B88; --accent-ink:#FFFFFF;
+  --true:#17784F; --true-bg:#E3F3EB;
+  --false:#B23F37; --false-bg:#F9E6E4;
+  --learn:#C58A1B; --shadow:0 1px 2px rgba(19,38,43,.06),0 10px 30px -12px rgba(19,38,43,.18);
+  --f-display:"Space Grotesk",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1618; --surface:#142428; --ink:#E3EEF0; --muted:#8CA4AA; --line:#25393F;
+    --accent:#5BB8D6; --accent-ink:#06151A;
+    --true:#4CC592; --true-bg:#123227;
+    --false:#F27D72; --false-bg:#3A1C1A;
+    --learn:#E0AE49; --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -12px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1618; --surface:#142428; --ink:#E3EEF0; --muted:#8CA4AA; --line:#25393F;
+  --accent:#5BB8D6; --accent-ink:#06151A;
+  --true:#4CC592; --true-bg:#123227;
+  --false:#F27D72; --false-bg:#3A1C1A;
+  --learn:#E0AE49; --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -12px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);
+  padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font:600 clamp(1.5rem,4.5vw,2rem)/1.15 var(--f-display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--muted);font-size:.95rem}
+.mono{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* scope chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:.9rem;line-height:1.2;min-height:38px}
+.chip small{color:var(--muted);font-family:var(--f-mono);font-size:.72rem;margin-left:6px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed="true"] small{color:inherit;opacity:.8}
+.chip:disabled{opacity:.45;cursor:default}
+
+/* progress meter */
+.meter{display:flex;flex-direction:column;gap:8px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%;transition:width .4s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{width:10px;height:10px;border-radius:3px;display:inline-block}
+.c-solid{background:var(--true)} .c-learn{background:var(--learn)} .c-miss{background:var(--false)} .c-new{background:var(--line)}
+
+/* flip card */
+.stage{perspective:1400px}
+.flipper{display:grid;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.7,.2,1)}
+.flipper.flipped{transform:rotateY(180deg)}
+.face{grid-area:1/1;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  padding:22px clamp(18px,4vw,32px) 26px;display:flex;flex-direction:column;gap:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-height:340px}
+.back{transform:rotateY(180deg)}
+.back.ok{border-color:var(--true)} .back.no{border-color:var(--false)}
+.tag{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted)}
+.tag .status{margin-left:auto;color:var(--accent)}
+.statement{font:500 clamp(1.15rem,3.4vw,1.45rem)/1.4 var(--f-display);margin:0;flex:1;display:flex;align-items:center;text-wrap:pretty}
+.statement.small{font-size:1rem;color:var(--muted);flex:0;font-weight:500}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ans{border:2px solid var(--line);background:var(--bg);border-radius:12px;min-height:58px;font:600 1.1rem var(--f-display);display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .1s,border-color .15s}
+.ans:hover{transform:translateY(-1px)}
+.ans.t:hover{border-color:var(--true);color:var(--true)}
+.ans.f:hover{border-color:var(--false);color:var(--false)}
+kbd{font:500 .7rem var(--f-mono);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--muted);background:var(--surface)}
+@media (hover:none){kbd{display:none}}
+.verdict{display:flex;align-items:center;gap:10px;font:600 1.3rem var(--f-display)}
+.verdict .pill{font:500 .74rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px}
+.ok .verdict{color:var(--true)} .ok .pill{background:var(--true-bg)}
+.no .verdict{color:var(--false)} .no .pill{background:var(--false-bg)}
+.why{margin:0;font-size:1.02rem}
+.src{margin:0;color:var(--muted)}
+.note{margin:0;color:var(--muted);font-size:.9rem;border-top:1px dashed var(--line);padding-top:12px}
+.next{margin-top:auto;align-self:flex-start;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px 20px;font-weight:600;display:inline-flex;gap:10px;align-items:center}
+.next kbd{background:transparent;color:inherit;border-color:currentColor;opacity:.75}
+.actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.actions .next{margin-top:0}
+.flag{border:1px solid var(--line);background:transparent;border-radius:10px;padding:10px 14px;font-size:.88rem;color:var(--muted);display:inline-flex;gap:8px;align-items:center;align-self:flex-start}
+.flag[aria-pressed="true"]{border-color:var(--learn);color:var(--ink);background:color-mix(in srgb,var(--learn) 16%,transparent)}
+
+/* interlude */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:26px clamp(18px,4vw,32px);display:flex;flex-direction:column;gap:16px}
+.panel h2{font:600 1.4rem var(--f-display);margin:0}
+.panel p{margin:0}
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,9rem) 1fr auto;gap:12px;align-items:center;font-size:.92rem}
+.row .track{height:8px;border-radius:4px;background:var(--false-bg);overflow:hidden}
+.row .track i{display:block;height:100%;background:var(--true)}
+.row span:last-child{font-variant-numeric:tabular-nums;color:var(--muted)}
+
+/* footer */
+.foot{display:flex;flex-direction:column;gap:12px;color:var(--muted);font-size:.9rem}
+details summary{cursor:pointer;color:var(--ink);font-weight:500}
+details p{margin:8px 0 0;max-width:62ch}
+.ghost{border:1px solid var(--line);background:transparent;border-radius:8px;padding:8px 14px;font-size:.88rem}
+.danger{border-color:var(--false);color:var(--false)}
+.reset-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){.flipper,.bar i,.ans{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Geospatial Data Mining Flashcards</h1>
+    <p class="sub" id="sub">True or false from the course slides, modules 1 to 9.</p>
+  </header>
+
+  <div class="chips" id="chips" role="group" aria-label="Choose modules"><button type="button" class="chip" aria-pressed="false">All modules<small>414</small></button><button type="button" class="chip" aria-pressed="false">M1 · Introduction<small>46</small></button><button type="button" class="chip" aria-pressed="false">M2 · Preprocessing<small>40</small></button><button type="button" class="chip" aria-pressed="false">M3 · Geospatial DM<small>57</small></button><button type="button" class="chip" aria-pressed="false">M4 · Clustering<small>38</small></button><button type="button" class="chip" aria-pressed="true">M5 · SOM<small>50</small></button><button type="button" class="chip" aria-pressed="false">M7 · Decision trees<small>63</small></button><button type="button" class="chip" aria-pressed="false">M8 · Ensembles<small>76</small></button><button type="button" class="chip" aria-pressed="false">M9 · Neural nets<small>44</small></button><button type="button" class="chip" aria-pressed="false">★ Unsure<small>2</small></button></div>
+  <div class="chips modes" id="modes" role="group" aria-label="Practice mode"><button type="button" class="chip" aria-pressed="true">All cards</button><button type="button" class="chip" aria-pressed="false">Only wrong<small>1</small></button></div>
+
+  <section class="meter" aria-label="Progress">
+    <div class="bar" id="bar" role="img" aria-label="0 solid, 5 learning, 1 missed, 44 new"><i class="c-solid" style="width:0.00%"></i><i class="c-learn" style="width:10.00%"></i><i class="c-miss" style="width:2.00%"></i><i class="c-new" style="width:88.00%"></i></div>
+    <div class="legend" id="legend"><span><b class="c-solid"></b>Solid 0</span><span><b class="c-learn"></b>Learning 5</span><span><b class="c-miss"></b>Missed 1</span><span><b class="c-new"></b>New 44</span><span>of 50 cards</span></div>
+  </section>
+
+  <div class="stage" id="stage">
+    <div class="flipper" id="flipper" style="">
+      <section class="face front" id="front" aria-live="polite">
+        <div class="tag mono"><span id="tClass">Module 5</span><span id="tTopic">Exploration tools</span><span class="status" id="tStatus">First pass 6 / 49</span></div>
+        <p class="statement" id="stmt">The tools to explore a SOM include U-matrices, component planes, hit plots, parallel coordinates plots, boxplots and histograms, and a geographic map.</p>
+        <div class="answers">
+          <button class="ans t" id="btnT" type="button">True <kbd>T</kbd></button>
+          <button class="ans f" id="btnF" type="button">False <kbd>F</kbd></button>
+        </div>
+        <button class="flag" id="flagF" type="button" aria-pressed="false">☆ Mark as unsure <kbd>M</kbd></button>
+      </section>
+      <section class="face back ok" id="back" inert="">
+        <div class="verdict"><span class="pill" id="pill">Correct</span><span id="vText">This statement is TRUE</span></div>
+        <p class="statement small" id="stmt2">The U-matrix is a distance map of the output space.</p>
+        <p class="why" id="why">Slide 19, 'distance maps: U matrices'.</p>
+        <p class="src mono" id="src">Module 5 · slide 19</p>
+        <p class="note" id="note">Right once. One more correct answer in a row makes it solid.</p>
+        <div class="actions">
+          <button class="next" id="btnNext" type="button">Next card <kbd>Enter</kbd></button>
+          <button class="flag" id="flagB" type="button" aria-pressed="false">☆ Mark as unsure <kbd>M</kbd></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" id="inter" hidden="">
+    <h2 id="interTitle">First pass complete</h2>
+    <p id="interText"></p>
+    <div class="rows" id="interRows"></div>
+    <p id="interHow"></p>
+    <button class="next" id="btnGo" type="button" style="margin-top:4px">Start review</button>
+  </section>
+
+  <footer class="foot">
+    <details>
+      <summary>How the deck works</summary>
+      <p>Your first pass shows every card once, in random order. After that, review has three levels. A card is Missed after a wrong answer, Learning after one correct answer, and Solid after two correct answers in a row. About 85% of review cards come from Missed and Learning, with Missed cards three times as likely as Learning ones. The other 15% are Solid cards, and each time the one you have not seen for the longest comes up, so the same ones do not keep repeating. A wrong answer sends a Solid card straight back to Missed. Nothing ever leaves the deck. The same card is never shown twice within a few draws. Choose "Only wrong" to practise just the cards you have got wrong and not yet made Solid; each one leaves that list once you answer it right twice in a row. Not sure about a card? Mark it with the star button (or press M) on either side of the card. The Unsure filter then shows only your marked cards, and you can unmark them whenever you like.</p>
+      <p>Keys: T for true, F for false, Enter for the next card. Progress is saved in this browser.</p>
+    </details>
+    <div class="reset-row" id="resetRow"><button class="ghost" type="button">Reset all progress</button></div>
+  </footer>
+</div>
+
+<script>
+/* [module, slide, topic, statement, answer (1 true / 0 false), explanation] */
+const Q = [
+/* ---------- Module 1: Introduction ---------- */
+[1,18,"Big data","The four V's of big data are volume, velocity, variety and veracity.",1,"Those are the four V's on the slides."],
+[1,18,"Big data","The four V's of big data are volume, velocity, variety and validity.",0,"The fourth V is veracity, not validity."],
+[1,19,"Volume","The traditional approach analyses small subsets of the data, while the big data approach analyses all the available data.",1,"Slide on Volume: analyse small subsets versus analyse all data."],
+[1,19,"Volume","The big data approach deliberately analyses only a small subset of the available information so the analysis stays manageable.",0,"Big data analyses all the available data. Small subsets are the traditional approach."],
+[1,20,"Approach","The traditional approach starts with a hypothesis and tests it against selected data.",1,"Hypothesis, then question, then data, then answer."],
+[1,20,"Approach","The big data approach starts with a hypothesis and tests it against selected data, while the traditional approach explores all data to find correlations.",0,"Reversed. Big data explores all data and identifies correlations. The traditional approach starts from a hypothesis."],
+[1,20,"Approach","In the big data approach, exploring all the data to find correlations is what produces the insight.",1,"Exploration, then correlation, then insight."],
+[1,23,"Big data","Big data lets us combine many perspectives on customers and understand context, so relying only on demographics and sales history is no longer enough.",1,"Need for Big Data Analytics slide."],
+[1,30,"Definitions","Big Data implies huge data volumes that cannot be processed effectively with traditional applications.",1,"Definition on the slide."],
+[1,30,"Definitions","Big Data is a technique that builds models to predict the values of variables, for example future sales.",0,"That describes machine learning. Big Data refers to huge volumes that traditional applications cannot process."],
+[1,30,"Definitions","Machine learning builds models that can predict values of variables, and is broadly used in data mining.",1,"ML is an AI technique broadly used in data mining."],
+[1,30,"Definitions","Data mining uses the predictive power of machine learning by applying ML algorithms to big data.",1,"Definition on the slide."],
+[1,30,"Definitions","Data analytics is about automating insights into a dataset using queries and data aggregation, while data analysis stands for human activities aimed at gaining insight.",1,"Both definitions are on the slide."],
+[1,30,"Definitions","Data analysis means automating insights with queries and aggregation, while data analytics means the human activities that gain insight.",0,"Swapped. Analytics is the automated one. Analysis is the human activity."],
+[1,32,"Learning types","In supervised learning the training data includes the desired outputs.",1,"Supervised (inductive) learning."],
+[1,32,"Learning types","In unsupervised learning the training data includes the desired outputs.",0,"Unsupervised training data has no desired outputs."],
+[1,32,"Learning types","In semi-supervised learning the training data includes only a few of the desired outputs.",1,"Semi-supervised: a few desired outputs."],
+[1,32,"Learning types","Semi-supervised learning uses training data that contains no desired outputs at all.",0,"That is unsupervised. Semi-supervised data has a few outputs."],
+[1,32,"Learning types","In reinforcement learning, learning comes from rewards given for a sequence of actions.",1,"Definition on the slide."],
+[1,33,"Learning types","In the slide diagram, k-means, SOM and Apriori are listed as unsupervised learning methods.",1,"Unsupervised: SOM, k-means, Apriori, etc."],
+[1,33,"Learning types","In the slide diagram, decision trees and SVM are listed as unsupervised learning methods.",0,"They sit under supervised learning (other methods: SVM, decision trees, etc.)."],
+[1,34,"Tasks","The common data mining tasks on the slides are description, clustering, association, regression and classification.",1,"Data Science / ML Tasks slide."],
+[1,35,"Description","Models used for description should be transparent, so humans can interpret the results.",1,"High-quality description is accomplished using Exploratory Data Analysis (EDA)."],
+[1,36,"Clustering","In clustering the target variable is not specified, and the algorithm does not try to classify, estimate or predict one.",1,"Clustering segments the data into homogeneous subgroups."],
+[1,36,"Clustering","A clustering algorithm needs a specified target variable in order to segment the data into homogeneous subgroups.",0,"Clustering has no target variable."],
+[1,39,"Association","An association rule has the form IF antecedent THEN consequent, and is measured using support and confidence.",1,"Market basket analysis."],
+[1,40,"Regression","Regression is similar to classification, except that the target variable is numeric.",1,"Example: estimating a patient's systolic blood pressure."],
+[1,40,"Regression","Estimating a patient's systolic blood pressure from age, gender, BMI and sodium levels is a classification task.",0,"The target is numeric, so it is regression."],
+[1,44,"Classification","Classification is similar to regression, except that the target variable is categorical.",1,"Example: classifying income bracket as low, middle or high."],
+[1,44,"Classification","Classification is similar to regression, except that the target variable is numeric.",0,"Classification has a categorical target. A numeric target is regression."],
+[1,45,"Classification","Determining whether a credit card transaction is fraudulent is a classification task.",1,"Listed as a classification example."],
+[1,43,"Regression","In linear regression, the best-fitting line is the one with the smallest sum of squared residuals.",1,"The slides compare lines by their sum of residuals squared."],
+[1,46,"KDD","The goal of data mining and KDD is to support exploration, summarisation and modelling of large databases.",1,"Human interfaces to storage systems do not support those yet."],
+
+/* ---------- Module 2: Data preprocessing ---------- */
+[2,2,"Data","An attribute is a property or characteristic of an object, also known as a variable or field.",1,"Slide 2."],
+[2,2,"Data","A data object is also known as a record, point, case, sample, entity or instance.",1,"Slide 2."],
+[2,2,"Data","An attribute is also known as a record, case or instance.",0,"Those are names for the object. Attribute is also called variable, field or characteristic."],
+[2,5,"Problems","The three main problems in real-world databases are incomplete, noisy and inconsistent data.",1,"Why data preprocessing?"],
+[2,5,"Problems","Missing values are an example of incomplete data.",1,"Incomplete data."],
+[2,5,"Problems","A negative age is an example of noisy data (an error).",1,"Noisy: errors such as a negative age, and outliers."],
+[2,5,"Problems","A negative age is an example of incomplete data.",0,"It is an error, which is noise. Incomplete means missing values."],
+[2,5,"Problems","A discrepancy between a person's age and their birth date is an example of inconsistent data.",1,"Inconsistent: discrepancies."],
+[2,5,"Problems","A discrepancy between age and birth date is an example of noisy data.",0,"It is inconsistent data."],
+[2,5,"Problems","Outliers are an example of noisy data.",1,"Noisy: errors and outliers."],
+[2,6,"Causes","Inconsistent data can come from different sources and from dependencies, for example modifying some linked data.",1,"Slide 6."],
+[2,6,"Causes","Noisy data can come from human, hardware or software problems and from errors in data transmission.",1,"Slide 6."],
+[2,6,"Causes","Incomplete data can arise because a value was 'not applicable' when the data were collected.",1,"Slide 6."],
+[2,7,"Tasks","The tasks of data preprocessing are cleaning, integration, transformation, reduction and discretization.",1,"Slide 7."],
+[2,9,"Reduction","Data reduction obtains a representation that is smaller in volume but produces the same or similar analytical results.",1,"Slide 9."],
+[2,9,"Reduction","Discretization is part of data reduction, with particular importance for numerical data.",1,"Slide 9."],
+[2,10,"Missing values","Missing values can be handled by ignoring the record or by filling them in with a global constant, the attribute mean or the most probable value.",1,"Slide 10."],
+[2,10,"Missing values","The only acceptable way to handle a missing value is to ignore the record.",0,"You can also fill in the value: global constant, attribute mean, most probable value."],
+[2,11,"Noise","Noise is random error or variance in a measured variable, and can be handled by binning, regression or clustering.",1,"Slide 11."],
+[2,12,"Binning","Binning first sorts the data and partitions it into (equal-frequency) bins, then smooths by bin means, bin medians or bin boundaries.",1,"Slide 12."],
+[2,12,"Binning","Binning smooths noisy data without sorting it first.",0,"The data are sorted first, then partitioned into bins."],
+[2,13,"Noise","Regression can smooth noisy data by fitting the data to a regression function.",1,"Slide 13."],
+[2,14,"Noise","Clustering can be used to detect and remove outliers.",1,"Slide 14."],
+[2,15,"Integration","Schema integration raises the entity identification problem, and redundancy is detected by correlation analysis.",1,"Slide 15."],
+[2,15,"Integration","Redundancy between attributes is detected by binning.",0,"It is detected by correlation analysis."],
+[2,15,"Integration","Data value conflicts in integration come from semantic heterogeneity and different representations.",1,"Slide 15, with a focus on ETL processes."],
+[2,16,"Transformation","Data transformation includes smoothing, aggregation, generalization, normalization and attribute (feature) construction.",1,"Slide 16."],
+[2,16,"Transformation","Attribute construction creates new attributes from the given ones.",1,"Slide 16."],
+[2,17,"Normalization","Z-score normalization uses the mean (μ) and standard deviation (σ).",1,"Slide 17."],
+[2,17,"Normalization","Z-score normalization rescales each value using the minimum and maximum of the attribute.",0,"That is min-max normalization. Z-score uses μ and σ."],
+[2,18,"Reduction","Reduction techniques include building a ratio from several variables, removing unimportant variables, PCA and MDS.",1,"Slide 18."],
+[2,23,"Summary","Data preparation is a big issue for both data warehousing and data mining.",1,"Summary slide."],
+
+/* ---------- Module 3: Geospatial data mining ---------- */
+[3,2,"KDD","KDD is the nontrivial process of identifying valid, novel, potentially useful and ultimately understandable patterns in data (Fayyad et al., 1996).",1,"Definition on slide 2."],
+[3,2,"KDD","KDD is the trivial process of finding any pattern that appears in the data (Fayyad et al., 1996).",0,"It is a nontrivial process, and the patterns must be valid, novel, potentially useful and understandable."],
+[3,7,"Beyond maps","The slides argue that GIScience needs to go beyond visualisation and improve its analysis tools.",1,"'We need to go beyond visualization'."],
+[3,8,"Handling vs analysing","Computer scientists have been much more successful than geographers at storing, managing and accessing spatial data.",1,"Spatial databases, indexing, web mapping, cloud platforms."],
+[3,8,"Handling vs analysing","Spatial analysis is just as sophisticated as the storage, management and access of spatial data.",0,"Spatial analysis is far less sophisticated. We are good at keeping geographic data and less good at learning from it."],
+[3,10,"Spatial analysis","Option A of spatial analysis means analysing the attributes of geographic features, and Option B means explaining things through the spatial patterns they display.",1,"Slide 10."],
+[3,10,"Spatial analysis","Geographic data mining is mainly about Option A, analysing the attributes of geographic features.",0,"Geographic data mining is about Option B, explaining through spatial patterns."],
+[3,11,"Geographer's lens","The geographer's perspective puts location, area, topology, spatial arrangement and distance at the core of spatial analysis.",1,"Slide 11."],
+[3,12,"First Law","Tobler's First Law of Geography says that everything is related to everything else, but near things are more related than distant things.",1,"Waldo Tobler, 1970."],
+[3,12,"First Law","Tobler's First Law says that distant things are more related than near things.",0,"Near things are more related than distant things."],
+[3,13,"Autocorrelation","Because of spatial autocorrelation, observations are not independent, so the i.i.d. assumption is not guaranteed.",1,"Spatial data is special."],
+[3,13,"Autocorrelation","Ignoring spatial autocorrelation can lead to biased estimates and overconfident tests.",1,"Classical methods can mislead."],
+[3,13,"Autocorrelation","Spatial autocorrelation guarantees that observations are independent, so classical methods can be used safely.",0,"It means observations are not independent, and classical methods can mislead."],
+[3,14,"Autocorrelation","Spatial autocorrelation is the tendency of observations that are closer in geographic space to be more similar (Miller).",1,"Slide 14."],
+[3,17,"Moran's I","Moran's I is a spatial version of the correlation coefficient: each value is correlated with the values of its neighbours.",1,"Slide 17."],
+[3,17,"Moran's I","A Moran's I above 0 indicates clustering, near 0 indicates no spatial pattern, and below 0 indicates dispersion.",1,"Slide 17."],
+[3,17,"Moran's I","A Moran's I below 0 indicates clustering of similar values.",0,"Below 0 is dispersion (dissimilar values are neighbours). Clustering is above 0."],
+[3,17,"Moran's I","A Moran's I close to 0 indicates strong spatial clustering.",0,"Near 0 means no spatial pattern, a random arrangement."],
+[3,17,"Moran's I","In Moran's I the spatial weight w_ij is 1 if locations i and j are neighbours and 0 otherwise.",1,"Slide 17."],
+[3,17,"LISA","Local Moran's I (LISA) finds where the hot spots and cold spots are.",1,"Going local: LISA."],
+[3,17,"LISA","LISA is a global measure that summarises the whole map in a single number.",0,"That describes global Moran's I. LISA is local and shows where the hot and cold spots are."],
+[3,19,"Three laws","The three laws are spatial dependence (Tobler, 1970), spatial heterogeneity (Goodchild, 2004) and geographic similarity (Zhu et al., 2018).",1,"Slide 19."],
+[3,19,"Three laws","The law of spatial heterogeneity says that geographic phenomena vary across space, so no location is 'average'.",1,"Goodchild (2004)."],
+[3,19,"Three laws","The law of geographic similarity says that the more similar the geographic configuration of two places, the more similar their values.",1,"Zhu et al. (2018)."],
+[3,19,"Three laws","Spatial heterogeneity is the name for Tobler's law that near things are more related than distant things.",0,"That is spatial dependence. Heterogeneity is Goodchild's law."],
+[3,20,"Geographic data","Non-stationarity means that local relationships do not apply globally.",1,"Slide 20."],
+[3,20,"Geographic data","Non-stationarity means that relationships are the same everywhere, so one global model is enough.",0,"It means local relationships do not apply globally."],
+[3,20,"Geographic data","Geographic data are a crude abstraction of reality, because we need boundaries everywhere, even where nature has none.",1,"Slide 20."],
+[3,20,"Geographic data","Data quality is uniform across space, so error and uncertainty are not a spatial issue.",0,"Localized error and uncertainty: data quality itself varies across space."],
+[3,21,"Assumptions","No method is assumption-free: machine learning also assumes that test data are independent of training data.",1,"Slide 21."],
+[3,21,"Assumptions","Machine learning methods make no assumptions about the data, so they are safe to use on spatial data without any change.",0,"No method is assumption-free. ML assumes test data are independent of training data."],
+[3,23,"MAUP","The Modifiable Areal Unit Problem means that changing how space is divided into units changes the statistical results.",1,"Openshaw (1984)."],
+[3,23,"MAUP","The zoning effect is the same data and same number of units with different boundaries, while the scale effect is the same data in larger or smaller units.",1,"Slide 23."],
+[3,23,"MAUP","The scale effect of the MAUP is the same data and same number of units with different boundaries.",0,"That is the zoning (aggregation) effect. The scale effect is larger or smaller units."],
+[3,24,"Ecological fallacy","The ecological fallacy is the mistake of assuming that statistics for groups also hold for individuals.",1,"Robinson (1950)."],
+[3,24,"Ecological fallacy","If areas with more unemployment have more crime, it follows that the unemployed are the ones committing crimes.",0,"That is the ecological fallacy. The data say nothing about who does what."],
+[3,25,"Traditional statistics","Problems of traditional statistics with geospatial data include the independence assumption, global measures, stationary models and model-based inference.",1,"Slide 25."],
+[3,26,"Spatial data","Spatial data are spatially dependent, often non-normal and high-dimensional, and their layered, discretised representation leads to the MAUP and the ecological fallacy.",1,"Slide 26."],
+[3,27,"Mining","Spatially aware methods usually give better results, for example a geographically weighted regression can fit far better than one global regression when relationships vary across space.",1,"Slide 27."],
+[3,28,"GDM","Geographic data mining applies data mining to reveal patterns in objects and events in geographic space (and time), treating location, distance and neighbourhood as part of the pattern.",1,"Adapted from Miller & Han (2009)."],
+[3,28,"GDM","Geographic data mining is just ordinary data mining run on data that happen to have coordinates.",0,"It is data mining that understands space: location, distance and neighbourhood are part of the pattern."],
+[3,29,"Tasks","DBSCAN, Getis-Ord Gi* and LISA are spatially aware versions of clustering.",1,"Task table, slide 29."],
+[3,29,"Tasks","Co-location patterns are the spatially aware version of association (market basket rules).",1,"Which services locate together."],
+[3,29,"Tasks","Geographically weighted regression (GWR) is the spatially aware version of clustering.",0,"GWR is the spatially aware version of regression. Clustering has DBSCAN, Gi* and LISA."],
+[3,30,"Spatial CV","With random cross-validation folds on spatial data, test points sit next to training points, so autocorrelation leaks information and accuracy looks over-optimistic.",1,"Roberts et al. (2017)."],
+[3,30,"Spatial CV","Spatial block cross-validation tests the model on areas it has not seen, giving a more honest estimate of performance elsewhere.",1,"Slide 30."],
+[3,30,"Spatial CV","Random cross-validation folds give pessimistic accuracy estimates for spatial data.",0,"They are over-optimistic, because autocorrelation leaks information from training to test points."],
+[3,31,"GeoAI","The lesson of the GeoAI slide is that, with new data, the best models are the ones that are not spatially explicit.",0,"'New data, same lesson: the best models are spatially explicit.'"],
+[3,18,"Where we stand","There are amazing technologies to capture and manage geographic data, but very little geographic theory, and for a long time only one law.",1,"Where we stand (1)."],
+
+/* ---------- Module 4: Clustering and k-means ---------- */
+[4,2,"Definition","Cluster analysis assigns objects to groups so that objects in the same cluster are more similar to each other than to those in other clusters.",1,"Definition on slide 2."],
+[4,2,"Definition","Cluster analysis assigns objects to groups so that objects in the same cluster are less similar to each other than to those in other clusters.",0,"Objects within a cluster should be more similar to each other."],
+[4,3,"Unsupervised","In clustering there is no target variable, so we organise data by similarity instead of predicting.",1,"Learning without a teacher: unsupervised learning."],
+[4,3,"Unsupervised","Clustering is a supervised technique that predicts a dependent variable.",0,"Clustering has no dependent variable. It is unsupervised."],
+[4,10,"Similarity","Similarity between two objects is a numerical value indicating whether the objects are similar or not.",1,"Slide 10."],
+[4,11,"Distance","Euclidean, Manhattan and Minkowski are distance measures given on the slides.",1,"Slide 11."],
+[4,12,"Methods","Hierarchical clustering creates a hierarchy between objects, shown as a dendrogram.",1,"Slides 12 to 14."],
+[4,12,"Methods","K-means is simple, well known and largely used in business.",1,"Slide 12."],
+[4,12,"Methods","K-means is prone to be sub-optimal in the presence of outliers.",1,"Slide 12."],
+[4,12,"Methods","K-means is robust to outliers and has good visualisation tools.",0,"That describes SOM. K-means is prone to sub-optimal results with outliers and not very adequate for visualisation."],
+[4,12,"Methods","The Self-Organizing Map (Kohonen, 1982) is an unsupervised artificial neural network, robust even with outliers, with good visualisation tools.",1,"Slide 12."],
+[4,12,"Methods","The Self-Organizing Map is a hierarchical clustering method.",0,"It is an unsupervised neural network. The slides group it with partition methods."],
+[4,15,"k-means","In k-means, k is the number of clusters and is typically a user input, though some criteria can be used to estimate it.",1,"Slide 15."],
+[4,15,"k-means","K-means finds the number of clusters by itself, with no input from the user.",0,"k is typically a user input."],
+[4,15,"k-means","K-means is iterative and converges, but only to a local minimum.",1,"Slide 15."],
+[4,15,"k-means","K-means is guaranteed to reach the global optimum.",0,"It converges only to a local minimum."],
+[4,15,"k-means","K-means works only for numerical data.",1,"Slide 15."],
+[4,15,"k-means","K-means works equally well with categorical data.",0,"It works only for numerical data."],
+[4,18,"k-means steps","In k-means the initial centroids are k distinct points selected at random.",1,"Step 2 of the walk-through."],
+[4,20,"k-means steps","In k-means each point is assigned to the closest centroid.",1,"Steps 3 and 4."],
+[4,21,"k-means steps","After the assignment, each centroid is moved to the mean of its cluster.",1,"Steps 5 and 6."],
+[4,38,"k-means steps","K-means stops when there are no more new assignments of objects to clusters.",1,"Slide 38, step 4."],
+[4,38,"k-means steps","K-means stops after exactly one pass over the data.",0,"It is iterative and stops when no object changes cluster."],
+[4,38,"k-means steps","In k-means the centroid is the centre (mean point) of the cluster.",1,"Slide 38, step 2."],
+[4,50,"Initialisation","Different initial centroids can lead to different final clusterings in k-means.",1,"Slides 37 and 50: the 1st and 2nd approach reach different results."],
+[4,50,"Initialisation","K-means always gives the same final result, whatever the initial centroids.",0,"The result depends on initialisation."],
+[4,52,"Evaluation","The intra-cluster total variability W sums the squared differences between each value and its cluster mean, over all variables, individuals and clusters.",1,"Slide 52."],
+[4,52,"Evaluation","The intra-cluster total variability W measures the variability between the clusters.",0,"It measures the variability inside the clusters."],
+[4,53,"Exploring results","To explore a cluster, we can compare the average of each variable in the cluster with its average in the whole database.",1,"Slide 53."],
+[4,55,"Exploring results","Boxplots (median, first and third quartile) can be used to explore the clusters.",1,"Slide 55."],
+[4,56,"Exploring results","Cluster centroids can be plotted using MDS.",1,"Slide 56."],
+
+/* ---------- Module 5: SOM, GeoSOM and HSOM ---------- */
+[5,2,"SOM basics","In a SOM, the inputs are connected to a two-dimensional grid of units (neurons), and each unit is connected to its neighbours.",1,"Slide 2."],
+[5,2,"SOM basics","For each training pattern, the unit of the grid that is closest to it is the best-matching unit (BMU).",1,"Slide 2 labels the training pattern and its BMU."],
+[5,54,"SOM basics","The SOM (Kohonen, 1982) is an unsupervised neural network used for clustering and visualisation, mapping the data patterns onto a grid of units.",1,"Slide 54."],
+[5,54,"SOM basics","The SOM is a supervised neural network that needs a target variable for every training pattern.",0,"It is unsupervised."],
+[5,6,"Exploration tools","The tools to explore a SOM include U-matrices, component planes, hit plots, parallel coordinates plots, boxplots and histograms, and a geographic map.",1,"Slide 6."],
+[5,19,"U-matrix","The U-matrix is a distance map of the output space.",1,"Slide 19, 'distance maps: U matrices'."],
+[5,17,"Component planes","A component plane shows, for one input variable, the value of that variable in each unit of the map.",1,"Slide 17 shows the x, y and salary planes."],
+[5,17,"Component planes","A component plane shows the number of input patterns that fall in each unit.",0,"That is a hit plot (frequency map). A component plane shows one variable."],
+[5,21,"Hit plots","In a hit plot, the size of each hexagon represents the number of input patterns belonging to that unit.",1,"Slide 21, frequency maps."],
+[5,21,"Hit plots","A hit plot shows the distance between neighbouring units.",0,"That is a U-matrix or distance matrix. A hit plot shows frequencies."],
+[5,13,"Taxonomy","In the visualisation taxonomy, PCA maps are a linear projection of the input space and Sammon maps (MDS) are a non-linear projection.",1,"Slide 13."],
+[5,13,"Taxonomy","PCA maps are a non-linear projection of the SOM's input space.",0,"PCA is linear. Sammon maps (MDS) are the non-linear projection."],
+[5,13,"Taxonomy","Component planes and labelled maps are categorical maps, while U-matrices and distance matrices are distance maps.",1,"Slide 13."],
+[5,13,"Taxonomy","U-matrices are categorical maps of the output space.",0,"They are distance maps."],
+[5,22,"Taxonomy","Trajectory maps are temporal maps that show the evolution of units over time.",1,"Slide 22: a line or a comet-like drawing."],
+[5,25,"Parameters","SOM parameters include sequential or batch training, map size, topology (square or hexagonal), shape (sheet, cylinder or toroid), initialisation (random or linear) and number of iterations.",1,"Slide 25."],
+[5,25,"Parameters","A SOM can only have a hexagonal topology.",0,"The topology can be square or hexagonal."],
+[5,25,"Parameters","A SOM map can only be a flat sheet.",0,"It can also be a cylinder or a toroid."],
+[5,26,"Parameters","The learning rate of a SOM takes values in [0, 1].",1,"Slide 26."],
+[5,26,"Parameters","The learning functions of a SOM are linear, power and inverse.",1,"Slide 26."],
+[5,26,"Parameters","Bubble, Gaussian, cutgauss and ep are neighbourhood functions.",1,"Slide 26."],
+[5,26,"Parameters","Bubble, Gaussian, cutgauss and ep are the learning functions of a SOM.",0,"They are neighbourhood functions. Learning functions are linear, power and inverse."],
+[5,27,"Quality","The quantization error (qe) is the average distance between the training patterns and their best-matching units.",1,"Slide 27."],
+[5,27,"Quality","The topographic error (te) is the proportion of patterns whose BMU and second BMU are not adjacent.",1,"Slide 27."],
+[5,27,"Quality","The topographic error counts a pattern as an error when its BMU and second BMU are adjacent.",0,"u(x) equals 1 when the BMU and BMU2 are NOT adjacent."],
+[5,27,"Quality","The quantization error is the measure of how well the SOM preserves the topology of the data.",0,"That is the topographic error. Quantization error is the average distance to the BMU."],
+[5,28,"General","The SOM tends to underestimate high-probability regions and overestimate low-probability areas (magnification factor).",1,"Slide 28."],
+[5,28,"General","The SOM tends to overestimate high-probability regions and underestimate low-probability areas.",0,"It is the other way round."],
+[5,28,"General","For one-dimensional data, the density of units is proportional to the density of training patterns with a magnification factor of 2/3.",1,"Slide 28."],
+[5,28,"General","SOM training is more effective in two phases: the unfolding phase and the fine-tuning phase.",1,"Slide 28."],
+[5,28,"General","The border effect is one of the general considerations about SOM.",1,"Slide 28."],
+[5,29,"SOM and GIS","In the GIScience context, SOM supports geovisualisation, dimensionality reduction, spatial clustering and classification.",1,"Slide 29."],
+[5,29,"SOM and GIS","In undifferentiated spatial clustering, space is treated as just another variable, while in differentiated clustering space is a special variable.",1,"Slide 29."],
+[5,29,"SOM and GIS","In undifferentiated spatial clustering, space is treated as a special variable, separate from the other variables.",0,"That is differentiated. Undifferentiated treats space as another variable."],
+[5,37,"GeoSOM Suite","The methods in the GeoSOM Suite are SOM, GeoSOM and HSOM.",1,"Slide 37."],
+[5,42,"GeoSOM","GeoSOM is an adaptation of SOM that considers the spatial nature of the data.",1,"Slide 42."],
+[5,42,"GeoSOM","GeoSOM is exactly the standard SOM, with no adaptation for the spatial nature of data.",0,"It adapts the SOM to the spatial nature of data."],
+[5,46,"HSOM","In a hierarchical SOM (HSOM), the variables are grouped into themes.",1,"Slide 46."],
+[5,46,"HSOM","The advantages of HSOM include less computation, thematic clusters and different clustering perspectives.",1,"Slide 46."],
+[5,50,"HSOM","HSOM is complementary to the standard SOM and is less sensitive to outliers resulting from one or a few variables.",1,"Slide 50."],
+[5,50,"HSOM","HSOM allows a higher number of variables and larger SOMs without degradation in performance.",1,"Slide 50."],
+[5,50,"HSOM","HSOM is more sensitive than the standard SOM to outliers from one or a few variables.",0,"It is less sensitive."],
+
+/* ---------- Module 7: Decision trees ---------- */
+[7,2,"Basics","Decision trees can be thought of as classification and estimation tools, and they represent rules that are fairly simple to interpret.",1,"Slide 2."],
+[7,2,"Basics","The end product of a decision tree can be expressed in English or in a query language such as SQL.",1,"Slide 2."],
+[7,6,"Types","A classification tree has a categorical target, such as y ∈ {0, 1}, while a regression tree has a numeric target, y ∈ ℝ.",1,"Slide 6."],
+[7,6,"Types","The leaves of a regression tree predict classes.",0,"The leaves of a regression tree give numeric values."],
+[7,8,"Goal","The objective of a classification tree is to obtain leaves that are as pure as possible.",1,"Slide 8."],
+[7,9,"Rules","When extracting rules from a tree, each edge adds a conjunction (AND) and each new leaf adds a disjunction (OR).",1,"Slide 9."],
+[7,9,"Rules","When extracting rules from a tree, each edge adds a disjunction (OR) and each leaf adds a conjunction (AND).",0,"Reversed. Edges add conjunctions. Leaves add disjunctions."],
+[7,10,"Advantages","Decision trees are easy to interpret.",1,"Slide 10."],
+[7,10,"Advantages","Decision trees can deal with different types of data (interval, ordinal, nominal) without defining the relative importance of the variables.",1,"Slide 10."],
+[7,10,"Advantages","Decision trees are insensitive to scale factors, so no normalisation is needed.",1,"Slide 10."],
+[7,10,"Advantages","Decision trees require the variables to be normalised first.",0,"They are insensitive to scale factors."],
+[7,10,"Advantages","In a decision tree the most relevant attributes appear in the top part of the tree.",1,"Automatic definition of the most relevant attributes."],
+[7,10,"Advantages","Decision trees can be adapted to regression, with linear local models in the leaves.",1,"Slide 10."],
+[7,10,"Advantages","Decision trees are considered a nonparametric method, with no assumptions about the space distribution or the classifier structure.",1,"Slide 10."],
+[7,11,"Disadvantages","Most algorithms (ID3 and C4.5) require a discrete target.",1,"Slide 11."],
+[7,11,"Disadvantages","Small variations in the data can result in very different trees.",1,"Slide 11."],
+[7,11,"Disadvantages","Decision trees are very stable: small variations in the data give the same tree.",0,"Small variations can result in very different trees."],
+[7,11,"Disadvantages","Sub-trees can be replicated several times, and results are worse with many classes.",1,"Slide 11."],
+[7,11,"Disadvantages","Standard decision tree splits give linear boundaries perpendicular to the axes.",1,"Slides 11 and 12."],
+[7,12,"Oblique trees","An oblique decision tree can use a split such as x + y > 1, which is not perpendicular to an axis.",1,"Slide 12."],
+[7,12,"Oblique trees","Standard decision tree splits produce diagonal boundaries such as x + y > 1.",0,"They are perpendicular to the axes. Oblique trees allow diagonal splits."],
+[7,13,"Induction","The questions in tree induction are which variable to query, where to cut, which node to split, how many edges per node and when to stop.",1,"Slide 13."],
+[7,14,"Induction","In tree induction, a quality measure decides the best partition, the process repeats for each element of the partition, and stops at a stopping criterion.",1,"Slide 14."],
+[7,16,"Algorithm","The basic tree induction algorithm is greedy, top-down, recursive and divide-and-conquer.",1,"Slide 16."],
+[7,16,"Algorithm","At the start of tree induction, all the training examples are at the root.",1,"Slide 16."],
+[7,16,"Algorithm","Tree induction builds the tree bottom-up, starting from the leaves.",0,"It is top-down, starting with all examples at the root."],
+[7,16,"Algorithm","Partitioning stops when all samples at a node belong to the same class, when there are no attributes left (the leaf is classified by majority voting), or when there are no samples left.",1,"Slide 16."],
+[7,16,"Algorithm","When there are no attributes left to partition on, the leaf is given a random class.",0,"Majority voting is used."],
+[7,17,"Algorithms","DDT (Hunt), ID3, C4.5 and C5 (Quinlan), CART (Breiman) and CHAID are decision tree algorithms.",1,"Slide 17."],
+[7,17,"Algorithms","CART stands for Classification And Regression Trees, and CHAID stands for Chi-Squared Automatic Interaction Detection.",1,"Slide 17."],
+[7,17,"Algorithms","CART was proposed by Quinlan, together with ID3 and C4.5.",0,"CART is by Breiman (1984). Quinlan proposed ID3, C4.5 and C5."],
+[7,19,"DDT","In the DDT algorithm, the chosen attribute is removed from the attribute set passed to the child nodes.",1,"KSET is ASET with B removed."],
+[7,19,"DDT","In the DDT algorithm, a node becomes a leaf with a class name when all examples are of the same class or when no attributes are left.",1,"Slide 19."],
+[7,20,"DDT","Tree induction is a greedy search with no backtracking, and it can get stuck in a local minimum.",1,"Slide 20."],
+[7,20,"DDT","Tree induction re-evaluates earlier splits through backtracking, so it avoids local minima.",0,"There is no backtracking."],
+[7,20,"DDT","The bias of tree induction is to prefer smaller trees to larger ones (Occam's razor).",1,"Slide 20."],
+[7,23,"Cell example","The discriminative metric is the number of examples classified correctly by the most frequent class, divided by the total number of examples, a measure of dominance or purity.",1,"Slide 23."],
+[7,37,"Information gain","Information gain (ID3 and C4.5) selects the attribute with the highest information gain.",1,"Slide 37."],
+[7,37,"Information gain","Information gain selects the attribute with the lowest information gain.",0,"It selects the highest."],
+[7,37,"Information gain","Entropy(D) = −Σ p_i log2(p_i) is the expected information needed to classify a tuple in D.",1,"Slide 37."],
+[7,38,"Information gain","Gain(A) = Entropy(D) − Entropy_A(D), where Entropy_A(D) is the weighted sum of the entropies of the partitions.",1,"Slide 38."],
+[7,43,"Continuous attributes","For a continuous attribute, the midpoints between each pair of adjacent sorted values are candidate split points, and the one with the minimum expected information requirement is selected.",1,"Slide 43."],
+[7,44,"Gini","The Gini index is Gini(D) = 1 − Σ p_j², similar to entropy but without the log.",1,"Slide 44, used by CART."],
+[7,45,"Gini","With the Gini index, the attribute chosen for the split is the one that maximises the reduction in impurity.",1,"Slide 45."],
+[7,45,"Gini","With the Gini index, the attribute chosen for the split is the one that minimises the reduction in impurity.",0,"It maximises the reduction in impurity."],
+[7,47,"Overfitting","An induced tree may overfit the training data: too many branches reflect noise or outliers, giving poor accuracy on unseen samples.",1,"Slide 47."],
+[7,47,"Overfitting","Prepruning does not split a node if the goodness measure would fall below a threshold, but it is difficult to choose an appropriate threshold.",1,"Slide 47."],
+[7,47,"Overfitting","Postpruning removes branches from a fully grown tree and uses data different from the training data to choose the best pruned tree.",1,"Slide 47."],
+[7,47,"Overfitting","Postpruning uses the training data to decide which pruned tree is best.",0,"A set of data different from the training data is used."],
+[7,48,"Overfitting","As the tree grows more complex, the training error keeps falling, while the validation error eventually rises, so the tree should be pruned at that point.",1,"Slide 48: 'Prune here'."],
+[7,48,"Overfitting","The training set is used to develop the tree and the validation set is used to assess its generalisation ability.",1,"Slide 48."],
+
+/* ---------- Module 8: Ensemble learning ---------- */
+[8,3,"Why ensembles work","Statistical reason: with finite data many hypotheses are equally good, so averaging several accurate classifiers may approximate the best hypothesis better than choosing one.",1,"Dietterich (2000), slide 3."],
+[8,4,"Why ensembles work","Computational reasons include imperfect training algorithms (for example backpropagation reaches only a local optimum), too much data, small sample size, divide and conquer, and data fusion.",1,"Slide 4."],
+[8,4,"Why ensembles work","Ensembles are only useful when there is plenty of data, because re-sampling needs a large sample.",0,"Re-sampling is a good approach when the sample size is small."],
+[8,6,"Setting up","Setting up an ensemble involves choices at the combination level, classifier level, feature level and data level.",1,"Slide 6."],
+[8,7,"Combiner","Majority voting is a nontrainable combiner.",1,"Slide 7."],
+[8,7,"Combiner","Weighted majority voting and the Naive Bayes combiner are trainable combiners.",1,"Slide 7."],
+[8,7,"Combiner","Weighted majority voting is a nontrainable combiner.",0,"Weighted majority voting is trainable. Plain majority voting is nontrainable."],
+[8,7,"Combiner","In stacked generalisation, the outputs of the individual classifiers are inputs to a new trainable classifier, which is the combiner (a meta classifier).",1,"Slide 7."],
+[8,8,"Diversity","Diversity can come from different parameters or random initialisation, manipulated training samples (bootstrap or label noise), different label targets, partitioning the training set, or different classifier models.",1,"Slide 8."],
+[8,8,"Diversity","Horizontal partitioning gives each base classifier a subset of the training data, while vertical partitioning gives each a different subset of the features.",1,"Slide 8."],
+[8,8,"Diversity","Vertical partitioning gives each base classifier a different subset of the training examples.",0,"That is horizontal partitioning. Vertical partitioning uses different feature subsets."],
+[8,8,"Diversity","Some ensemble methods, such as AdaBoost, train the base classifiers in sequence instead of independently.",1,"Slide 8."],
+[8,9,"Universality","Some ensemble approaches work with any classifier model, while others are tied to a specific type, such as the random forest, whose base classifier is the random tree.",1,"Slide 9."],
+[8,10,"Strategy","In classifier fusion every ensemble member is supposed to know the whole feature space, and in classifier selection each member is responsible for objects in the part of the space it knows well.",1,"Slide 10."],
+[8,10,"Strategy","In classifier selection every ensemble member is supposed to know the whole feature space.",0,"That is classifier fusion. In selection each member knows only a part."],
+[8,11,"Methods","Ensemble methods are meta-algorithms: bagging decreases variance, boosting decreases bias, and stacking improves predictions.",1,"Slide 11."],
+[8,11,"Methods","Bagging mainly decreases bias, while boosting mainly decreases variance.",0,"Bagging decreases variance. Boosting decreases bias."],
+[8,12,"Bagging","Bagging stands for Bootstrap AGGregatING, and combines the classifiers by plurality (majority) vote.",1,"Slide 12 (Breiman)."],
+[8,12,"Bagging","In bagging, diversity is created by training each classifier on a bootstrap sample drawn with replacement from the original training set.",1,"Slide 12."],
+[8,12,"Bagging","In bagging, the base classifier should be unstable, so that small changes in the training set lead to large changes in the output.",1,"Slide 12."],
+[8,12,"Bagging","Bagging works best with stable base classifiers, because their outputs are consistent.",0,"Stable learners give almost identical classifiers, so the ensemble is unlikely to improve on a single one."],
+[8,13,"Bagging","Breiman found that 25 to 50 decision trees are enough for the ensemble error to level off.",1,"Slide 13."],
+[8,14,"Bagging","If the classifier outputs are independent and each has accuracy p, majority voting is guaranteed to improve on the individual performance (Lam and Suen, 1997).",1,"Slide 14."],
+[8,14,"Bagging","Bootstrap samples are pseudo-independent, because they all come from the same dataset.",1,"Slide 14."],
+[8,15,"Bootstrapping","A bootstrap sample of size B is drawn from a dataset of size N by randomly drawing B observations with replacement, usually with B < N.",1,"Slide 15."],
+[8,15,"Bootstrapping","A bootstrap sample is drawn without replacement.",0,"It is drawn with replacement."],
+[8,16,"Bootstrapping","Bootstrap samples behave almost like i.i.d. samples if N is large enough to be representative and large compared to B so the samples are not too correlated.",1,"Slide 16."],
+[8,20,"Bagging example","k-NN is a stable learner, less sensitive to perturbations in the training sample, so bagging it does not help generalisation.",1,"Slide 20."],
+[8,21,"Random forest","A random forest is an ensemble of decision trees, known to run efficiently on large datasets and to handle a large number of features.",1,"Slide 21."],
+[8,21,"Random forest","Randomness in a random forest comes from a bootstrap sample for each tree and from choosing each split attribute from a random subset of attributes.",1,"Slide 21."],
+[8,22,"Random forest","At each node, a random forest picks x attributes at random out of X, where x is much smaller than X, for example sqrt(X).",1,"Slide 22."],
+[8,22,"Random forest","In a random forest, every split considers all the attributes, like a regular decision tree.",0,"Only a random subset of x attributes is considered at each split, which also makes trees faster to build."],
+[8,22,"Random forest","The trees of a random forest are grown to the largest extent possible, with no pruning, because high variance and low correlation between trees are wanted.",1,"Slide 22."],
+[8,22,"Random forest","Trees in a random forest are pruned to reduce their variance.",0,"There is no pruning."],
+[8,22,"Random forest","In a random forest the bootstrap sample size is generally the same as the size of the training set.",1,"Slide 22."],
+[8,25,"GeoRF","A standard random forest assumes constant global relationships, ignores spatial location, fits one model to all regions and uses only rectangular decision boundaries.",1,"Slide 25."],
+[8,25,"GeoRF","Axis-parallel splits create rectangular regions that do not match geographic reality.",1,"Slide 25."],
+[8,26,"GeoRF","GeoRF has two layers: the GeoTree (geospatial regression tree) as base learner, and a random forest with bagging as the ensemble method.",1,"Slide 26."],
+[8,27,"GeoRF","In GeoTree each observation has non-spatial features x1 … xd, two coordinates s1 and s2, and a target y, and three split types are used: axis-parallel, oblique and Gaussian.",1,"Slide 27."],
+[8,28,"GeoRF","Axis-parallel splits create vertical or horizontal lines in geographic space and use an exhaustive search.",1,"Slide 28."],
+[8,29,"GeoRF","Oblique splits (w1·s1 + w2·s2 ≥ c) create diagonal lines in geographic space, capturing linear gradients such as distance from the coast.",1,"Slide 29."],
+[8,29,"GeoRF","Oblique splits create ellipses in geographic space.",0,"Oblique splits create diagonal lines. Gaussian splits create ellipses."],
+[8,30,"GeoRF","Gaussian splits (d(s, f1) + d(s, f2) ≥ c) create ellipses, capturing hotspots such as city centres or outbreak epicentres.",1,"Slide 30."],
+[8,30,"GeoRF","Gaussian splits create diagonal lines to capture linear spatial gradients.",0,"That is oblique splits. Gaussian splits make ellipses."],
+[8,29,"GeoRF","Oblique and Gaussian splits are found by optimisation (dual annealing for small datasets, global function search for large ones).",1,"Slides 29 and 30."],
+[8,31,"GeoRF","In GeoRF, at each node m features are chosen at random, but the two spatial coordinates s1 and s2 are always included together.",1,"Slide 31."],
+[8,32,"GeoRF","For regression, GeoRF predicts the mean of the predictions of all its trees.",1,"Slide 32."],
+[8,34,"Gradient boosting","Gradient boosting trains a sequence of weak learners (usually decision trees), each approximating the residual of the previous iteration.",1,"Slide 34."],
+[8,34,"Gradient boosting","Gradient boosting uses the gradients of the loss function directly, unlike AdaBoost, which uses weights as a proxy for misclassification.",1,"Slide 34."],
+[8,34,"Gradient boosting","Gradient boosting works with any differentiable loss function.",1,"Slide 34."],
+[8,34,"Gradient boosting","Gradient boosting only works with a squared-error loss.",0,"It is flexible with any differentiable loss function."],
+[8,36,"Gradient boosting","With squared-error loss, the initial constant prediction that minimises the loss is the average of the observed values.",1,"Slide 36."],
+[8,35,"Gradient boosting","With the loss ½(observed − predicted)², the pseudo-residual (negative gradient) is observed − predicted.",1,"Slide 35."],
+[8,40,"Gradient boosting","Taking many small steps (a small learning rate) results in better predictions on the test data, lowering the variance.",1,"Slide 40."],
+[8,43,"Gradient boosting","Trees keep being added until the maximum is reached or additional trees no longer reduce the residuals significantly.",1,"Slide 43."],
+[8,46,"Stacking","Stacking is a parallel ensemble like bagging or random forests, but uses a diverse set of learning algorithms as base learners and a meta-learner as the combiner.",1,"Slide 46."],
+[8,46,"Stacking","In stacking, the base learners' predictions become the new features and the original labels stay as the targets, and the meta-learner is trained on them.",1,"Slide 46."],
+[8,46,"Stacking","In stacking, the meta-learner is trained on the original features only, ignoring the base learners' predictions.",0,"It is trained on the base learners' predictions."],
+[8,47,"Stacking","Stacking has a high risk of overfitting, because data used to train the first-level learners also generates the data for the second level.",1,"Slide 47."],
+[8,49,"Stacking","Stacking with cross-validation uses predictions made on the fold not used in training as the meta-learner's data, and then relearns the first-level classifiers on all the data.",1,"Slides 49 and 50."],
+[8,52,"Challenges","Open problems for ensembles include quantifying diversity, generating diverse models cheaply, adaptive ensembling, theory, and interpretability.",1,"Slide 52."],
+[8,52,"Challenges","Ensemble models are easier to interpret than single models.",0,"They can be difficult to interpret, and explaining them is an open problem."],
+[8,53,"Boosting","Boosting combines weak learners into a strong predictor by focusing on misclassified instances, and AdaBoost sequentially adjusts weights.",1,"Slide 53."],
+
+/* ---------- Module 9: Neural networks ---------- */
+[9,7,"Advantages","Neural networks learn automatically from data, are especially useful when we know little about the phenomenon, do non-linear interpolation and are universal approximators.",1,"Slide 7."],
+[9,7,"Advantages","Neural networks need an explicit model of the phenomenon, so they are not useful when we know little about it.",0,"They are data-driven and especially useful when we know little about the phenomenon."],
+[9,9,"Biology","In a biological neuron the dendrites receive information, the cell body processes it, the axon carries it to other neurons and the synapse is the junction between neurons.",1,"Slide 9."],
+[9,9,"Biology","In a biological neuron the axon receives information from other neurons.",0,"Dendrites receive. The axon carries processed information onward."],
+[9,10,"Artificial neuron","An artificial neuron computes a weighted sum of its inputs, I = w1x1 + … + wnxn, and applies a transfer (activation) function f to get the output z = f(I).",1,"Slide 10."],
+[9,13,"Activation","Activation functions in the hidden units introduce nonlinearity into the network.",1,"Slide 13."],
+[9,13,"Activation","Activation functions have a squashing effect and are non-decreasing, monotonic and order preserving.",1,"Slide 13."],
+[9,14,"Activation","Tanh outputs values between −1 and 1, the sigmoid (logistic) between 0 and 1, and the threshold function is 0 if x < 0 and 1 if x ≥ 0.",1,"Slide 14."],
+[9,14,"Activation","The sigmoid (logistic) function outputs values between −1 and 1.",0,"The sigmoid goes from 0 to 1. Tanh goes from −1 to 1."],
+[9,16,"Learning","Weights are adjusted so that synapses that help achieve good results are reinforced and those leading to unwanted results are weakened.",1,"Slide 16."],
+[9,17,"Training","The training algorithm adjusts the weights of the network and distributes the responsibility for the error measured at the output, with the aim of generalising knowledge.",1,"Slide 17."],
+[9,19,"Training","Training is by trial and error: initialise the weights randomly, and if the result is wrong, make a small adjustment.",1,"Slide 19."],
+[9,19,"Training","The weights are initialised with the correct values calculated from the data.",0,"They are initialised randomly and then adjusted."],
+[9,20,"Backpropagation","Function signals propagate from the input neurons to the output neurons, and error signals propagate backwards from the output to the input, layer by layer.",1,"Slide 20."],
+[9,20,"Backpropagation","Error signals propagate from the input neurons to the output neurons.",0,"They go backwards, from the output to the input."],
+[9,21,"Perceptron update","For a single neuron, the update rule is w_new = w + α (t − o) x_i.",1,"Slide 21."],
+[9,21,"Perceptron update","The idea is to make many small adjustments instead of big, direct ones.",1,"Slide 21."],
+[9,33,"Classification","A single neuron defines a hyperplane a = 0: if WᵀX ≥ 0 then X belongs to class C1, otherwise to C2.",1,"Slide 33."],
+[9,36,"XOR","A single neuron can learn the XOR function, because XOR is linearly separable.",0,"XOR is not linearly separable. It needs a hidden layer."],
+[9,39,"XOR","XOR can be solved with a network with a hidden layer.",1,"Slide 39."],
+[9,42,"MLP","In a multi-layer perceptron, each input-layer neuron receives only one input, directly from outside, and the hidden layer connects the input and output layers.",1,"Slide 42."],
+[9,43,"Layers","The input layer introduces the input values into the network, with no activation function or other processing.",1,"Slide 43."],
+[9,43,"Layers","The input layer applies the activation function to the inputs.",0,"The input layer has no activation function or processing."],
+[9,43,"Layers","According to the slides, two hidden layers are enough to deal with any problem, no matter how complex.",1,"Slide 43."],
+[9,43,"Layers","The output layer has the same functionality as the hidden layer, and its outputs are passed outside the network.",1,"Slide 43."],
+[9,45,"Backpropagation","Backpropagation adjusts the weights of a multi-layer feedforward network and can provide solutions to linearly inseparable problems.",1,"Slide 45."],
+[9,47,"Error surface","The error surface shows how the error changes for different weights, so the same input with different weights produces different errors.",1,"Slide 47."],
+[9,49,"Error surface","The error surface can have both local minima and a global minimum.",1,"Slide 49."],
+[9,49,"Error surface","The error surface always has a single minimum, so gradient-based training always finds the best weights.",0,"It can have local minima as well as the global minimum."],
+[9,50,"Sigmoid","The derivative of the sigmoid is σ' = σ(1 − σ).",1,"Slide 50."],
+[9,52,"Delta rule","For an output unit j, Err_j = O_j (1 − O_j)(T_j − O_j).",1,"Slide 52."],
+[9,52,"Delta rule","For a hidden unit j, Err_j = O_j (1 − O_j) Σ_k Err_k w_jk, using the errors of the units it feeds.",1,"Slide 52."],
+[9,52,"Delta rule","For a hidden unit j, the error is calculated directly from the target T_j, as for an output unit.",0,"Hidden units have no target. Their error comes from the errors of the next layer, weighted by w_jk."],
+[9,53,"Weight update","The weight update is Δw_ij = α Err_j a_i, and the new weight is the old weight plus Δw_ij.",1,"Slide 53."],
+
+/* ---------- extra false statements ---------- */
+[1,19,"Volume","In the traditional approach, all of the available information is analysed.",0,"The traditional approach analyses small subsets of the data. Big data analyses all of it."],
+[1,30,"Definitions","Data mining applies machine learning algorithms only to small datasets, because big data cannot be mined.",0,"Data mining applies ML algorithms to big data."],
+[1,32,"Learning types","Reinforcement learning needs a full set of labelled desired outputs for every training example.",0,"Reinforcement learning learns from rewards given for a sequence of actions."],
+[1,35,"Description","In the description task, results do not need to be interpretable by humans, as long as the model predicts well.",0,"Data mining models for description should be transparent, so results are interpretable by humans."],
+[1,36,"Clustering","A cluster is a collection of records that are dissimilar to one another and similar to records in other clusters.",0,"A cluster is similar within itself and dissimilar to records in other clusters."],
+[1,44,"Classification","Classifying the income bracket of an individual as low, middle or high is a regression task.",0,"The target is categorical, so it is classification."],
+[1,45,"Classification","Diagnosing whether a particular disease is present is a regression task.",0,"It is listed as a classification example."],
+[1,35,"Description","The slides say that descriptions of patterns never suggest possible explanations.",0,"Descriptions of patterns often suggest possible explanations."],
+
+[2,5,"Problems","Missing values and outliers are both examples of inconsistent data.",0,"Missing values are incomplete data and outliers are noise. Inconsistent data are discrepancies."],
+[2,8,"Tasks","Normalization and aggregation belong to data cleaning.",0,"They belong to data transformation."],
+[2,8,"Tasks","Data integration is the task that normalises and aggregates the data.",0,"Integration combines multiple databases, data cubes or files. Normalization and aggregation are transformation."],
+[2,9,"Reduction","Data reduction accepts that the analytical results will be very different from those of the full data.",0,"It aims for the same or similar analytical results with a smaller representation."],
+[2,11,"Noise","Binning, regression and clustering are the methods the slides give for filling in missing values.",0,"They are for smoothing noisy data. Missing values: ignore, global constant, attribute mean, most probable value."],
+[2,16,"Transformation","Attribute construction removes the unimportant attributes from the dataset.",0,"It creates new attributes from the given ones. Removing unimportant variables is a reduction technique."],
+[2,18,"Reduction","PCA and MDS are examples of data cleaning techniques.",0,"They are dimensionality reduction techniques."],
+[2,12,"Binning","Smoothing by bin means replaces each value in a bin by the median of the whole dataset.",0,"Each value is replaced by the mean of its own bin (or the bin median or boundaries)."],
+
+[3,10,"Spatial analysis","The slides say Option B (explaining through spatial patterns) is easy, so most people take it up.",0,"Option B seems difficult, and many people have given up and changed to a different line of work."],
+[3,13,"Autocorrelation","The slides say spatial data is special because it is large, not because of spatial autocorrelation.",0,"Spatial data is special because it presents spatial autocorrelation."],
+[3,17,"Moran's I","In Moran's I, the spatial weight w_ij is the distance between locations i and j.",0,"w_ij is 1 if i and j are neighbours, and 0 otherwise."],
+[3,25,"Traditional statistics","The problem with traditional statistics is that it relies on local measures and non-stationary models.",0,"It relies on global measures and stationary models, and assumes independence."],
+[3,26,"Spatial data","Spatial data are typically independent, normally distributed and low-dimensional.",0,"They are spatially dependent, often non-normal and high-dimensional."],
+[3,29,"Tasks","Hot-spot analysis (Getis-Ord Gi*) is the spatially aware version of classification.",0,"It is a spatially aware version of clustering."],
+[3,30,"Spatial CV","In spatial cross-validation the folds are drawn at random, so every test point is surrounded by training points.",0,"That is the problem of random folds. Spatial cross-validation uses spatial blocks."],
+[3,21,"Assumptions","The slides say we need tools that make as many assumptions as possible about spatial data.",0,"We need tools that make fewer assumptions."],
+
+[4,22,"k-means steps","In k-means, after the centroids move, the points stay in their original clusters and are not reassigned.",0,"Points are reassigned to the closest centroid and the process repeats until no more new assignments."],
+[4,12,"Methods","The slides classify k-means as a hierarchical clustering method.",0,"K-means (and SOM) are partition methods. Hierarchical clustering creates a hierarchy."],
+[4,13,"Methods","A dendrogram is used to display the result of k-means.",0,"Dendrograms belong to hierarchical clustering."],
+[4,10,"Similarity","Similarity between two objects is a categorical label saying which cluster they belong to.",0,"It is a numerical value indicating whether the objects are similar or not."],
+[4,19,"k-means steps","In the walk-through, k-means measures the distance between points and centroids using the Manhattan distance.",0,"The slides use the Euclidean distance."],
+[4,38,"k-means steps","K-means stops after the centroids have moved a fixed number of times, whatever the assignments.",0,"It stops when there are no more new assignments."],
+
+[5,19,"U-matrix","The U-matrix shows the number of input patterns that fall in each unit.",0,"That is a hit plot. The U-matrix is a distance map."],
+[5,13,"Taxonomy","Parallel coordinates plots, histograms and boxplots work only on the output space.",0,"In the taxonomy they appear under both spaces, together with linked maps and geographic maps."],
+[5,28,"General","The magnification factor of 2/3 was shown for two-dimensional data.",0,"It was shown for the one-dimensional case."],
+[5,28,"General","A SOM is trained most effectively in one single phase, with no fine-tuning.",0,"It is more effective in two phases: unfolding and fine-tuning."],
+[5,27,"Quality","The quantization error is the proportion of patterns whose BMU and second BMU are not adjacent.",0,"That is the topographic error. Quantization error is the average distance to the BMU."],
+[5,25,"Parameters","The number of iterations should be kept small, so the SOM does not adapt too much to the data.",0,"The number should be large enough to allow SOM adaptation."],
+[5,25,"Parameters","A SOM can only be initialised randomly.",0,"Initialisation can be random or linear."],
+[5,46,"HSOM","In HSOM the observations are grouped into themes, while the variables are kept together.",0,"The variables are grouped into themes."],
+
+[7,16,"Algorithm","In the basic tree induction algorithm, attributes are continuous, and categorical attributes must be discretised in advance.",0,"Attributes are categorical. Continuous-valued attributes are discretised in advance."],
+[7,44,"Gini","The Gini index uses logarithms, like entropy.",0,"It is similar to entropy but without the log."],
+[7,47,"Overfitting","Overfitting happens when the tree has too few branches to capture the data.",0,"Overfitting is too many branches, some reflecting noise or outliers."],
+[7,47,"Overfitting","Prepruning is done after the tree has been fully grown.",0,"Prepruning stops splitting during growth. Postpruning works on a fully grown tree."],
+[7,48,"Overfitting","As a tree becomes more complex, its training error rises.",0,"The training error keeps falling. The validation error is what eventually rises."],
+[7,19,"DDT","In the DDT algorithm, when the instance set is empty, the node receives the majority class of its parent.",0,"The terminal node is an unknown class."],
+[7,17,"Algorithms","CHAID stands for Classification and Hierarchical Interaction Detection.",0,"CHAID stands for Chi-Squared Automatic Interaction Detection."],
+[7,10,"Advantages","In a decision tree the least relevant attributes appear at the top.",0,"The most relevant attributes appear in the top part of the tree."],
+[7,10,"Advantages","Decision trees are a parametric method, with assumptions about the space distribution.",0,"They are considered nonparametric."],
+[7,38,"Information gain","Information gain is highest for the attribute that leaves the partitions most mixed.",0,"Gain(A) = Entropy(D) − Entropy_A(D), so it is highest when the partitions are purest (lowest weighted entropy)."],
+[7,43,"Continuous attributes","For a continuous attribute, the candidate split points are the minimum and maximum values.",0,"They are the midpoints between each pair of adjacent sorted values."],
+
+[8,12,"Bagging","In bagging, the classifiers are trained in sequence, each one correcting the errors of the previous one.",0,"That is boosting. Bagging trains classifiers independently on bootstrap samples."],
+[8,13,"Bagging","Breiman found that bagging needs thousands of trees before the ensemble error levels off.",0,"25 to 50 trees were enough."],
+[8,22,"Random forest","In a random forest every tree is trained on the entire training set, with no bootstrap sampling.",0,"Each tree uses a bootstrap sample."],
+[8,26,"GeoRF","GeoRF uses a standard decision tree as its base learner.",0,"Its base learner is the GeoTree (geospatial regression tree)."],
+[8,31,"GeoRF","In GeoRF, non-spatial features can use all three split types, while the coordinates use only axis-parallel splits.",0,"Non-spatial features use standard axis-parallel splits. The spatial coordinates evaluate all three types."],
+[8,32,"GeoRF","For regression, GeoRF predicts by majority vote among its trees.",0,"It predicts the mean of the trees' predictions."],
+[8,34,"Gradient boosting","Gradient boosting trains its learners independently in parallel and averages them.",0,"It trains weak learners sequentially, each reducing the residuals."],
+[8,38,"Gradient boosting","In gradient boosting, each new tree is trained to predict the original target values.",0,"Each new tree is trained on the pseudo-residuals of the previous prediction."],
+[8,46,"Stacking","Stacking combines the base learners with a majority vote.",0,"Stacking uses a meta-learner as the combiner."],
+[8,46,"Stacking","Stacking can only combine base learners that use the same algorithm.",0,"It uses a diverse set of learning algorithms as base learners."],
+[8,34,"Gradient boosting","AdaBoost uses the gradients of the loss function, while gradient boosting uses weights as a proxy for misclassification.",0,"Swapped. Gradient boosting uses the gradients. AdaBoost uses weights."],
+[8,50,"Stacking","In stacking with cross-validation, the first-level classifiers are never trained on the full data.",0,"After building the second-level data, the first-level classifiers are relearned using all the data."],
+[8,14,"Bagging","Majority voting is guaranteed to improve on the individual classifiers even when their outputs are strongly correlated.",0,"The guarantee is for independent outputs with the same accuracy p."],
+
+[9,11,"Perceptron","The perceptron model has no bias term.",0,"It has a bias w0 together with the weights."],
+[9,10,"Artificial neuron","The output of an artificial neuron is the product of its inputs.",0,"It is the activation function applied to the weighted sum of the inputs."],
+[9,45,"Backpropagation","Backpropagation can only be used to train single-layer networks.",0,"It trains multi-layer feedforward networks."],
+[9,51,"Sigmoid","The derivative of the sigmoid is largest when its output is close to 0 or 1.",0,"It is largest at σ = 0.5 (0.25). It is small near 0 and 1."],
+[9,43,"Layers","According to the slides, complex problems need at least three hidden layers.",0,"Two hidden layers are enough for any problem."],
+[9,9,"Biology","In the biological analogy, the synapse carries the processed information to other neurons.",0,"That is the axon. The synapse is the junction between the end of an axon and the dendrites of other neurons."],
+[9,13,"Activation","Only the output layer uses an activation function. Hidden units apply none.",0,"Activation functions in the hidden units introduce the nonlinearity."],
+
+/* ---------- concept replacements for removed example cards ---------- */
+[1,47,"Bias","Big data can still be biased: if some groups are over-represented in the data, conclusions drawn from it can misrepresent the whole population.",1,"Having a lot of data does not make it representative."],
+[1,47,"Bias","With enough data, bias stops being a problem, because a huge dataset always represents the whole population fairly.",0,"Size does not remove bias. Some groups can still be over-represented."],
+[1,43,"Regression","In linear regression, the best-fitting line is the one with the largest sum of squared residuals.",0,"It is the one with the smallest sum of squared residuals."],
+[1,39,"Association","The confidence of the rule IF diapers THEN beer is the proportion of diaper buyers who also bought beer.",1,"Confidence is conditional on the antecedent."],
+[1,39,"Association","The confidence of the rule IF diapers THEN beer is the proportion of all customers who bought diapers.",0,"Confidence looks only at those who bought diapers and asks how many also bought beer."],
+[4,7,"How many clusters","The data do not tell us by themselves how many clusters there are: the same dataset can reasonably be split into more or fewer clusters, so it is a choice.",1,"k is typically an input of the analyst."],
+[7,40,"Entropy","A pure partition, where all tuples belong to the same class, has entropy 0.",1,"No uncertainty is left about the class."],
+[9,30,"Perceptron update","In the update rule w + α (t − o) x_i, a weight whose input x_i is 0 does not change in that step.",1,"The change is proportional to the input."],
+[9,15,"Activation","The logistic function g(x) = 1 / (1 + e^−x) squashes any input into the range 0 to 1 and has a simple derivative.",1,"Sigmoid (S-shaped) function."],
+[9,51,"Sigmoid","The derivative of the sigmoid is largest when the output is 0.5 and becomes very small as the output approaches 0 or 1.",1,"σ' = σ(1 − σ)."],
+];
+
+/* ---------- state ---------- */
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const CARDS = Q.map(([c, sl, t, q, a, e]) => ({ id: hash(q), c, sl, t, q, a: !!a, e }));
+const KEY = 'gdm-flashcards-v1';
+const CLASS_NAMES = { 1: 'Introduction', 2: 'Preprocessing', 3: 'Geospatial DM', 4: 'Clustering', 5: 'SOM', 7: 'Decision trees', 8: 'Ensembles', 9: 'Neural nets' };
+const UNITS = [1, 2, 3, 4, 5, 7, 8, 9];
+const NEED_SHARE = 0.85;          // share of review draws from missed + learning cards
+const MISS_W = 3;                 // a missed card is 3x as likely as a learning card
+
+let S = {};                       // id -> {s seen, r right, w wrong, k streak, wt weight, f first attempt correct}
+let mode = 'all';                 // all | wrong
+let F = {};                       // id -> 1 for cards marked as unsure
+let onlyMarked = false;           // the Unsure filter
+try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); S = d.cards || {}; F = d.flags || {}; if (d.mode === 'wrong') mode = 'wrong'; } catch (e) { S = {}; F = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cards: S, mode, flags: F })); } catch (e) {} };
+
+let scope = new Set(UNITS);
+let phase = 'first';              // first | review | interlude
+let queue = [], firstTotal = 0, current = null, answered = false;
+let recent = [], sess = { n: 0, ok: 0 };
+
+const $ = id => document.getElementById(id);
+const isMarked = c => !!F[c.id];
+const inScope = c => onlyMarked ? isMarked(c) : scope.has(c.c);
+const seen = c => !!(S[c.id] && S[c.id].s);
+const lastSeen = c => (S[c.id] && S[c.id].t) || 0;
+const status = c => { const s = S[c.id]; if (!s || !s.s) return 'new'; if (s.k >= 2) return 'solid'; if (s.k === 1) return 'learn'; return 'miss'; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function startScope() {
+  const pool = CARDS.filter(inScope);
+  if (mode === 'wrong') { queue = []; firstTotal = 0; phase = 'review'; }
+  else {
+    queue = shuffle(pool.filter(c => !seen(c)));
+    firstTotal = queue.length;
+    phase = queue.length ? 'first' : 'review';
+  }
+  recent = []; sess = { n: 0, ok: 0 };
+  nextCard(false);
+}
+
+/* Review picking: most draws go to cards that still need work (missed or
+   learning). Solid cards get a small share, and when one is drawn it is the
+   one not seen for the longest, so the same solid cards do not keep returning. */
+function pickWeighted() {
+  const pool = CARDS.filter(inScope);
+  const need = pool.filter(c => status(c) !== 'solid');
+  const solid = pool.filter(c => status(c) === 'solid');
+  const fresh = (list, keep) => {
+    const n = Math.min(keep, list.length - 1);
+    const skip = new Set(recent.slice(Math.max(0, recent.length - n)));
+    const out = list.filter(c => !skip.has(c.id));
+    return out.length ? out : list;
+  };
+  const pNeed = need.length >= 6 ? NEED_SHARE : Math.min(NEED_SHARE, 0.5);
+  if (need.length && (!solid.length || Math.random() < pNeed)) {
+    const cand = fresh(need, 4);
+    const w = c => status(c) === 'miss' ? MISS_W : 1;
+    let r = Math.random() * cand.reduce((a, c) => a + w(c), 0);
+    for (const c of cand) { r -= w(c); if (r <= 0) return c; }
+    return cand[cand.length - 1];
+  }
+  const cand = fresh(solid, 8);
+  let best = null;
+  for (let i = 0; i < 3; i++) {
+    const c = cand[Math.floor(Math.random() * cand.length)];
+    if (!best || lastSeen(c) < lastSeen(best)) best = c;
+  }
+  return best;
+}
+
+/* "Only wrong" mode: cards answered wrong at least once and not yet Solid. */
+const wrongPool = () => CARDS.filter(c => inScope(c) && S[c.id] && S[c.id].w > 0 && status(c) !== 'solid');
+function pickWrong() {
+  const pool = wrongPool();
+  if (!pool.length) return null;
+  const n = Math.min(4, pool.length - 1);
+  const skip = new Set(recent.slice(Math.max(0, recent.length - n)));
+  const fresh = pool.filter(c => !skip.has(c.id));
+  const cand = fresh.length ? fresh : pool;
+  const w = c => status(c) === 'miss' ? MISS_W : 1;
+  let r = Math.random() * cand.reduce((a, c) => a + w(c), 0);
+  for (const c of cand) { r -= w(c); if (r <= 0) return c; }
+  return cand[cand.length - 1];
+}
+
+function nextCard(animate = true) {
+  if (!CARDS.some(inScope)) { phase = 'interlude'; render(); return; }
+  if (phase === 'first') {
+    if (!queue.length) { phase = 'interlude'; render(); return; }
+    current = queue.shift();
+  } else {
+    current = mode === 'wrong' ? pickWrong() : pickWeighted();
+    if (!current) { phase = 'interlude'; render(); return; }
+  }
+  recent.push(current.id);
+  answered = false;
+  render(animate);
+}
+
+function answer(val) {
+  if (answered || phase === 'interlude' || !current) return;
+  answered = true;
+  const ok = val === current.a;
+  const st = S[current.id] || (S[current.id] = { s: 0, r: 0, w: 0, k: 0, wt: 1, f: null });
+  if (st.f === null) st.f = ok;
+  st.s++;
+  st.t = Date.now();
+  if (ok) { st.r++; st.k++; sess.ok++; }
+  else { st.w++; st.k = 0; }
+  sess.n++;
+  save();
+  const note = !ok ? 'Marked as missed. It will come back soon and often until you get it right twice in a row.'
+    : st.k >= 2 ? 'Solid now. It moves to the back of the line and only returns occasionally.'
+    : 'Right once. One more correct answer in a row makes it solid.';
+  $('back').className = 'face back ' + (ok ? 'ok' : 'no');
+  $('pill').textContent = ok ? 'Correct' : 'Wrong';
+  $('vText').textContent = 'This statement is ' + (current.a ? 'TRUE' : 'FALSE');
+  $('stmt2').textContent = current.q;
+  $('why').textContent = current.e;
+  $('src').textContent = 'Module ' + current.c + ' · slide ' + current.sl;
+  $('note').textContent = note;
+  setFace(true);
+  renderMeter();
+  renderModes();
+  renderStatus();
+  setTimeout(() => $('btnNext').focus({ preventScroll: true }), 60);
+}
+
+function setFace(flipped) {
+  $('flipper').classList.toggle('flipped', flipped);
+  const f = $('front'), b = $('back');
+  if (flipped) { f.setAttribute('inert', ''); b.removeAttribute('inert'); }
+  else { b.setAttribute('inert', ''); f.removeAttribute('inert'); }
+}
+
+/* ---------- rendering ---------- */
+function renderStatus() {
+  const pct = sess.n ? ' · ' + Math.round(100 * sess.ok / sess.n) + '% right' : '';
+  $('tStatus').textContent = phase === 'first'
+    ? 'First pass ' + Math.min(firstTotal, firstTotal - queue.length) + ' / ' + firstTotal
+    : mode === 'wrong' ? 'Only wrong · ' + wrongPool().length + ' left' + pct
+    : 'Review · ' + sess.n + ' answered' + pct;
+}
+
+function renderFlags() {
+  if (!current) return;
+  const on = isMarked(current);
+  ['flagF', 'flagB'].forEach(id => {
+    const b = $(id);
+    b.setAttribute('aria-pressed', on);
+    b.innerHTML = on ? '★ Marked as unsure <kbd>M</kbd>' : '☆ Mark as unsure <kbd>M</kbd>';
+  });
+}
+
+function toggleMark() {
+  if (!current || phase === 'interlude') return;
+  if (F[current.id]) delete F[current.id]; else F[current.id] = 1;
+  save();
+  renderFlags(); renderChips(); renderModes(); renderMeter();
+}
+
+function renderModes() {
+  const box = $('modes'); box.innerHTML = '';
+  const n = wrongPool().length;
+  const mk = (label, count, pressed, disabled, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', pressed);
+    if (disabled) b.disabled = true;
+    b.innerHTML = label + (count === null ? '' : '<small>' + count + '</small>');
+    b.addEventListener('click', fn); box.appendChild(b);
+  };
+  mk('All cards', null, mode === 'all', false, () => { if (mode !== 'all') { mode = 'all'; save(); startScope(); } });
+  mk('Only wrong', n, mode === 'wrong', mode !== 'wrong' && n === 0, () => { if (mode !== 'wrong') { mode = 'wrong'; save(); startScope(); } });
+}
+
+function renderChips() {
+  const box = $('chips'); box.innerHTML = '';
+  const full = scope.size === UNITS.length;
+  const all = full && !onlyMarked;
+  const mk = (label, count, pressed, fn, disabled) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', pressed);
+    if (disabled) b.disabled = true;
+    b.innerHTML = label + '<small>' + count + '</small>';
+    b.addEventListener('click', fn); box.appendChild(b);
+  };
+  mk('All modules', CARDS.length, all, () => { scope = new Set(UNITS); onlyMarked = false; startScope(); });
+  UNITS.forEach(c => {
+    const n = CARDS.filter(x => x.c === c).length;
+    mk('M' + c + ' · ' + CLASS_NAMES[c], n, !onlyMarked && !full && scope.has(c), () => {
+      onlyMarked = false;
+      if (full) scope = new Set([c]);
+      else if (scope.has(c)) { scope.delete(c); if (!scope.size) scope = new Set(UNITS); }
+      else scope.add(c);
+      startScope();
+    });
+  });
+  const nm = CARDS.filter(isMarked).length;
+  mk('★ Unsure', nm, onlyMarked, () => { onlyMarked = !onlyMarked; startScope(); }, !onlyMarked && nm === 0);
+}
+
+function renderMeter() {
+  const pool = CARDS.filter(inScope);
+  const n = { solid: 0, learn: 0, miss: 0, new: 0 };
+  pool.forEach(c => n[status(c)]++);
+  const pct = k => (100 * n[k] / (pool.length || 1)).toFixed(2) + '%';
+  $('bar').innerHTML = ['solid', 'learn', 'miss', 'new'].map(k => '<i class="c-' + k + '" style="width:' + pct(k) + '"></i>').join('');
+  const lbl = { solid: 'Solid', learn: 'Learning', miss: 'Missed', new: 'New' };
+  $('legend').innerHTML = ['solid', 'learn', 'miss', 'new'].map(k => '<span><b class="c-' + k + '"></b>' + lbl[k] + ' ' + n[k] + '</span>').join('')
+    + '<span>of ' + pool.length + ' cards</span>';
+  $('bar').setAttribute('role', 'img');
+  $('bar').setAttribute('aria-label', n.solid + ' solid, ' + n.learn + ' learning, ' + n.miss + ' missed, ' + n.new + ' new');
+}
+
+function renderInterlude() {
+  if (!CARDS.some(inScope)) {
+    $('interTitle').textContent = 'No unsure cards yet';
+    $('interText').textContent = 'Mark a card with the star button (or press M) and it will show up here.';
+    $('interRows').innerHTML = '';
+    $('interHow').textContent = 'You can mark a card on the front, before answering, or on the back, after you see the result.';
+    $('btnGo').textContent = 'Back to all cards';
+    return;
+  }
+  if (mode === 'wrong') {
+    $('interTitle').textContent = 'Nothing left to fix';
+    $('interText').textContent = 'No wrong cards are left in this selection.';
+    $('interRows').innerHTML = '';
+    $('interHow').textContent = 'A card you miss appears here again as soon as you get it wrong. Switch back to all cards to keep practising.';
+    $('btnGo').textContent = 'Back to all cards';
+    return;
+  }
+  $('interTitle').textContent = 'First pass complete';
+  $('btnGo').textContent = 'Start review';
+  const pool = CARDS.filter(inScope);
+  const firsts = pool.filter(c => S[c.id] && S[c.id].f !== null && S[c.id].f !== undefined);
+  const right = firsts.filter(c => S[c.id].f).length, wrong = firsts.length - right;
+  $('interText').textContent = 'You answered ' + firsts.length + ' cards. First try: ' + right + ' right and ' + wrong + ' wrong.';
+  const rows = $('interRows'); rows.innerHTML = '';
+  [...scope].sort().forEach(c => {
+    const f = firsts.filter(x => x.c === c); if (!f.length) return;
+    const ok = f.filter(x => S[x.id].f).length;
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<span>Module ' + c + ' · ' + CLASS_NAMES[c] + '</span><div class="track"><i style="width:' + (100 * ok / f.length) + '%"></i></div><span>' + ok + '/' + f.length + '</span>';
+    rows.appendChild(row);
+  });
+  $('interHow').textContent = wrong
+    ? 'Review now focuses on the ' + wrong + ' you missed and any card still learning. Solid cards stay in the deck but come back only occasionally.'
+    : 'You got them all right. Review mode keeps cycling through every card, oldest first.';
+}
+
+function render(animate = true) {
+  renderChips(); renderModes(); renderMeter();
+  const inter = phase === 'interlude';
+  $('stage').hidden = inter; $('inter').hidden = !inter;
+  if (inter) { renderInterlude(); return; }
+  const f = $('flipper');
+  if (!animate) f.style.transition = 'none';
+  setFace(false);
+  $('tClass').textContent = 'Module ' + current.c;
+  $('tTopic').textContent = current.t;
+  $('stmt').textContent = current.q;
+  renderFlags();
+  renderStatus();
+  if (!animate) { void f.offsetWidth; f.style.transition = ''; }
+}
+
+/* ---------- reset ---------- */
+function renderReset(confirming) {
+  const r = $('resetRow'); r.innerHTML = '';
+  if (!confirming) {
+    const b = document.createElement('button'); b.className = 'ghost'; b.type = 'button'; b.textContent = 'Reset all progress';
+    b.addEventListener('click', () => renderReset(true)); r.appendChild(b);
+  } else {
+    const t = document.createElement('span'); t.textContent = 'This clears every answer and mark you have given.';
+    const y = document.createElement('button'); y.className = 'ghost danger'; y.type = 'button'; y.textContent = 'Yes, reset';
+    y.addEventListener('click', () => { S = {}; F = {}; mode = 'all'; onlyMarked = false; save(); renderReset(false); startScope(); });
+    const n = document.createElement('button'); n.className = 'ghost'; n.type = 'button'; n.textContent = 'Cancel';
+    n.addEventListener('click', () => renderReset(false));
+    r.append(t, y, n);
+  }
+}
+
+/* ---------- events ---------- */
+$('btnT').addEventListener('click', () => answer(true));
+$('flagF').addEventListener('click', toggleMark);
+$('flagB').addEventListener('click', toggleMark);
+$('btnF').addEventListener('click', () => answer(false));
+$('btnNext').addEventListener('click', () => { if (answered) { nextCard(); $('btnT').focus({ preventScroll: true }); } });
+$('btnGo').addEventListener('click', () => {
+  if (!CARDS.some(inScope)) { onlyMarked = false; startScope(); return; }
+  if (mode === 'wrong') { mode = 'all'; save(); startScope(); return; }
+  phase = 'review'; recent = []; sess = { n: 0, ok: 0 }; nextCard(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 't') answer(true);
+  else if (k === 'f') answer(false);
+  else if (k === 'm') toggleMark();
+});
+
+renderReset(false);
+startScope();
+</script>
+
+
+
+</body></html>
