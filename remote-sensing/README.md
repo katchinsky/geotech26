@@ -110,14 +110,15 @@ these environment variables before starting Jupyter:
 
 ## Project: photo activity prediction using Earth embeddings
 
-`project/` holds the course project: can AlphaEarth satellite embeddings tell where people take photos in Portugal?
-Geotagged Flickr photos (Jan 2025 – Oct 2026) are rasterised on a 30 m grid, each pixel gets its 64-band
+`project/` holds the course project, which predicts where people take photos in Portugal from AlphaEarth satellite
+embeddings. Geotagged Flickr photos (Jan 2025 – Oct 2026) are rasterised on a 30 m grid, each pixel gets its 64-band
 [AlphaEarth](https://arxiv.org/abs/2507.22291) embedding for 2025 and distances to OpenStreetMap roads, and CatBoost
 predicts whether a pixel is photographed (classification) and how dense the photos around it are (regression).
-Models are scored with spatial 5-fold cross-validation, one fold per region, so test pixels are never next to
-training pixels.
+Models are scored with spatial 5-fold cross-validation: each fold is one region, with a 2 km buffer between
+training and test pixels.
 
-Results under spatial cross-validation:
+Classification results (mean over folds; the first two rows used an earlier sample with more photographed pixels, so
+compare them on ROC AUC):
 
 | features | ROC AUC | average precision |
 |---|---|---|
@@ -149,5 +150,5 @@ cd project && uv run jupyter lab                   # flickr_download.ipynb, then
 - The OSM extract (`outputs/osm/portugal.shp.zip`) comes from
   [Geofabrik](https://download.geofabrik.de/europe/portugal/).
 - Downloads, rasters, embeddings and intermediate `.pkl` files go to `outputs/` and stay out of git (about 2 GB).
-- The large interactive Folium maps were removed from the notebook outputs to keep the files small; rerunning the
-  cells writes them to `outputs/*.html`.
+- The interactive Folium maps are cleared from the notebook outputs, which were 60 MB each with them. Rerunning
+  the cells writes them to `outputs/*.html`.
