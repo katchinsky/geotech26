@@ -210,18 +210,6 @@ css = [
 ]
 
 [[package]]
-name = "blessings"
-version = "1.7"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "six" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/5c/f8/9f5e69a63a9243448350b44c87fae74588aa634979e6c0c501f26a4f6df7/blessings-1.7.tar.gz", hash = "sha256:98e5854d805f50a5b58ac2333411b0482516a8210f23f43308baeb58d77c157d", size = 28194, upload-time = "2018-06-21T14:00:25.518Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/03/74/489f85a78247609c6b4f13733cbf3ba0d864b11aa565617b645d6fdf2a4a/blessings-1.7-py3-none-any.whl", hash = "sha256:b1fdd7e7a675295630f9ae71527a8ebc10bfefa236b3d6aa4932ee4462c17ba3", size = 18460, upload-time = "2018-06-21T14:00:24.412Z" },
-]
-
-[[package]]
 name = "bokeh"
 version = "3.10.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1115,15 +1103,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/52/72/38a9b5146aefba2e2
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ee/31/56075414fa8a6e1e002f77ca6d88a3e16ac36e0c231a1a5875a5daf99d37/earthengine_api-1.7.56-py3-none-any.whl", hash = "sha256:fe3d0755afedb305e0238f09636318f9c736cb5a1a73e2ecaaf4f0b0afb9710c", size = 485242, upload-time = "2026-12-07T18:40:54.859Z" },
 ]
-
-[[package]]
-name = "ee"
-version = "0.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "blessings" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/1e/85/c84cb4e02eeec6be1be045bc9b6c16ed964cb0c614abd3f0eee127f1b2be/ee-0.2.tar.gz", hash = "sha256:3f1bc017e8eb293425e7378a865c2b24cef67166f6929bd2289ea9413d0a7c65", size = 3038, upload-time = "2014-02-21T03:23:18.837Z" }
 
 [[package]]
 name = "eerepr"
@@ -4101,7 +4080,6 @@ dependencies = [
     { name = "catboost" },
     { name = "contextily" },
     { name = "earthengine-api" },
-    { name = "ee" },
     { name = "folium" },
     { name = "geemap", version = "0.37.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "geemap", version = "0.39.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -4137,7 +4115,6 @@ requires-dist = [
     { name = "catboost", specifier = ">=1.2.10" },
     { name = "contextily", specifier = ">=1.6" },
     { name = "earthengine-api", specifier = ">=1.7.56" },
-    { name = "ee", specifier = ">=0.2" },
     { name = "folium", specifier = ">=1.0.0" },
     { name = "geemap", specifier = ">=0.37.2" },
     { name = "geopandas", specifier = ">=1.0" },

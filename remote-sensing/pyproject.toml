@@ -21,7 +21,6 @@ dependencies = [
     "torchvision>=0.19",    # ImageNet ResNet-18 backbone
     "catboost>=1.2.10",
     "folium>=1.0.0",
-    "ee>=0.2",
     "earthengine-api>=1.7.56",
     "geemap>=0.37.2",
     "geopy>=2.5.0",
