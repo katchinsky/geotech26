@@ -1,0 +1,593 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[hmargin=2.0cm,vmargin=1.9cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+
+\graphicspath{{figures/}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+
+\title{\textbf{Photo activity prediction using earth embeddings}}
+\author{Katya Chuprun\\[2pt]
+\small Remote Sensing 2026 $|$ NOVA IMS}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Geotagged photos from social networks are a widely used proxy for where people go and what they find
+worth looking at. This work asks whether the places that get photographed can be recognised from
+remote sensing alone. Flickr photos taken in continental Portugal between January 2025 and September 2026
+were deduplicated (one photo per user per place) and rasterised on a 30\,m grid, giving
+31\,933 photographed pixels. Each pixel is described by its AlphaEarth Foundations embedding for
+2025, a 64-dimensional summary of multi-sensor satellite observations, and by its distance to the
+OpenStreetMap road network. A CatBoost classifier separates photographed from empty pixels with a mean
+ROC AUC of 0.882 under a spatial 5-fold cross-validation in which whole cities and national parks are held out,
+compared with 0.846 for embeddings alone and 0.799 for road distances alone. A regression on log photo
+density reaches a mean $R^2$ of 0.63 and a Spearman correlation of 0.73. The model trained without the Lisbon region
+produces a 30\,m map of photo activity for 1.46 million pixels of Lisbon, Sintra and Cascais.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+
+\subsection{Background}
+
+User-generated content from photo-sharing platforms has become a common data source in tourism and
+recreation research. Every geotagged photo records that somebody was at a place and found it worth
+photographing. \citet{wood2013} showed that the number of Flickr photo-user-days at recreational sites
+tracks official visitation counts, and \citet{martins2024} described how to clean Flickr
+data for tourism studies in Portugal, separating visitors from residents over 1.4 million photos taken
+between 2010 and 2022.
+
+Such data has two limitations. It only exists where people have already been and posted, and it is
+sparse: most of the territory has no photos at all, and the absence of a photo does not mean a place is
+uninteresting. Remote sensing covers the whole territory evenly. Recent geospatial foundation models make
+it easier to use: AlphaEarth Foundations \citep{brown2025} assimilates optical, radar and other
+Earth observation time series into a 64-dimensional embedding for every 10\,m pixel of the land surface each
+year. Its authors designed it for mapping from sparse labels, which is the situation here.
+
+\subsection{Motivation and objectives}
+
+If the appearance of a place, as seen from orbit over a year, together with how reachable it is, explains
+where people take photos, then a model trained on the photographed places can point at places that
+look alike but have not been photographed yet. This makes it a candidate tool for finding touristic
+places.
+
+The objectives of this work are:
+\begin{enumerate}
+  \item to build a 30\,m raster of photo activity for continental Portugal from Flickr data;
+  \item to test whether AlphaEarth embeddings, alone and with road network features, can predict
+        whether a pixel was photographed (classification) and how intensely (regression on log density);
+  \item to measure how well this transfers to places the model has never seen, with a spatial
+        cross-validation that holds out whole cities and protected areas;
+  \item to produce a prediction map for the Lisbon region and examine its errors.
+\end{enumerate}
+
+%=====================================================================
+\section{Data and Study Area}
+
+\paragraph{Study area.}
+The study area is continental Portugal (Madeira and the Azores are excluded), delimited by the
+largest polygon of the US Department of State LSIB boundary, the same boundary used for the embedding export.
+The area contains very different settings: two large metropolitan areas (Lisbon and Porto), mid-size
+cities, a dense network of small towns, extensive rural land in the interior and the south, and protected
+areas such as Peneda-Gerês, Serra da Estrela and the Costa Vicentina.
+
+\paragraph{Flickr data, Jan 2025 -- Sep 2026.}
+Geotagged photos were downloaded with the Flickr API (\texttt{flickr.photos.search}) for the bounding box of
+Portugal, one day at a time, for photos taken between 1 January 2025 and 1 October 2026, with the highest
+location accuracy only. For each photo the user id, the date taken and the coordinates were kept. The
+query returned 120\,661 records.
+The photo data was pre-processed in three steps:
+\begin{enumerate}
+  \item \textbf{Clipping.} Only photos inside continental Portugal were kept.
+  \item \textbf{Deduplication.} Photo series and bursts from a single user would otherwise dominate. The data was
+        deduplicated, keeping only one photo per user per place (30\,m cell in the PT-TM06
+        projection). This reduces 120\,661 records to \textbf{45\,617 photos}.
+  \item \textbf{Rasterisation.} The photos were converted to a two-band raster on the embedding grid: band 1
+        holds the photo counts per pixel, band 2 a kernel density estimation (Gaussian kernel,
+        $\sigma = 300\,\mathrm{m}$), normalised by the true area of each pixel to photos per km$^2$.
+\end{enumerate}
+
+
+\paragraph{AlphaEarth Embeddings 2025.}
+The 2025 annual layer of the AlphaEarth Foundations satellite embedding dataset
+(\texttt{GOOGLE/SATELLITE\_EMBEDDING/V1/ANNUAL}) was accessed through Google Earth Engine
+\citep{gorelick2017}. Each pixel holds a unit-length 64-dimensional vector (bands \texttt{A00}--\texttt{A63})
+which encodes the multi-source satellite observations of that location over the year. AlphaEarth is published at 10\,m. Here the
+embeddings were requested from Earth Engine directly on a 30\,$\times$\,30\,m grid (\texttt{EPSG:4326} at a
+30\,m scale), the same grid as the photo raster. Earth Engine resamples the 10\,m layer to that grid with its
+defaults, so each 30\,m vector is close to a local average of the 10\,m embeddings around it. 30\,m is
+also closer to the location accuracy of photo geotags than 10\,m.
+
+The choice of sensor is therefore indirect: instead of picking a single satellite, the model relies on a foundation
+model that has already fused Sentinel-2, Sentinel-1, Landsat and other sources into one representation.
+With the features ready-made, most of the work in this project went into the labels and the validation.
+
+\paragraph{OSM road network.}
+Roads were taken from the OpenStreetMap extract for Portugal distributed by Geofabrik
+\citep{osm}, together with the OSM protected areas and place names used to build the cross-validation blocks
+(Section~\ref{sec:cv}).
+
+%=====================================================================
+\section{Methods}
+
+\subsection{Exploratory data analysis}
+Figure~\ref{fig:density} shows the photo density heat map. Photos concentrate in Lisbon, Porto, Sintra,
+the Algarve coast and the historic centres of mid-size cities, with long thin trails along the
+coast and in the mountain parks of the north. The 45\,617 photos fall into
+31\,933 distinct pixels. Most of them hold a single photo; the busiest pixel holds 53. The smoothed
+density peaks at about 3700 photos/km$^2$ in the Ribeira of Porto. The interior of the Alentejo is
+almost empty.
+
+To see what the photographed places look like in embedding space, the 64-band embeddings of all
+31\,933 photographed pixels were normalised to unit length, projected on their first two principal
+components (23\% and 14\% of the variance) and clustered with k-means (Figure~\ref{fig:kmeans}). Two random
+photographed pixels have a mean cosine similarity of 0.55, so they share part of their appearance but are far
+from uniform. The silhouette score is highest for $k = 3$ (0.19), which splits the pixels into built-up
+areas, vegetation, and water with the coast. I kept $k = 5$ (silhouette 0.13) because it separates water
+from beaches and bare ground. To name the clusters, each pixel was matched with its ESA WorldCover class
+\citep{zanaga2022}, which dates from 2021 and is only a rough guide for 2025:
+\begin{itemize}
+  \item clusters 0 and 3 (15\,000 pixels together) are about 90\% built-up, and 40--50\% of them lie in Lisbon
+        or Porto. They hold the busiest pixels: 23--26\% have two or more photos;
+  \item cluster 1 (9\,300 pixels) is trees and grassland: parks, hills and the countryside;
+  \item cluster 2 (5\,400 pixels) mixes bare ground, built-up and grass, and 31\% of it lies in the Algarve:
+        mostly beaches, cliffs and the coastal fringe;
+  \item cluster 4 (2\,300 pixels) is 86\% water: photos taken on rivers, bridges, harbours and the sea front.
+\end{itemize}
+Only 9--12\% of the pixels in the natural and water clusters have two or more photos. Photo counts do not form a
+separate region in the PCA plot (Figure~\ref{fig:kmeans}, right). The busy pixels are spread across the
+built-up part of the cloud, so a model has to learn finer differences than the main land-cover types.
+
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}[b]{0.27\linewidth}
+    \includegraphics[width=\linewidth]{density_portugal.jpg}
+    \caption{Continental Portugal}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.70\linewidth}
+    \includegraphics[width=\linewidth]{density_lisbon.jpg}
+    \caption{Lisbon region}
+  \end{subfigure}
+  \caption{Photo density heat map of the deduplicated Flickr photos, Jan 2025 -- Sep 2026.}
+  \label{fig:density}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{eda_kmeans_pca.png}
+  \caption{Photographed pixels in the first two principal components of the AlphaEarth embedding space.
+  Left: k-means clusters, named by their dominant ESA WorldCover class. Right: number of photos per pixel.}
+  \label{fig:kmeans}
+\end{figure}
+
+\subsection{Problem definition and training data}
+\label{sec:sampling}
+Two targets are defined on a 30\,m raster grid:
+\begin{itemize}
+  \item \textbf{Classification target:} was the pixel photographed (at least one deduplicated photo).
+  \item \textbf{Regression target:} $\log(1+d)$, where $d$ is the kernel density of photos in photos per km$^2$.
+\end{itemize}
+I focused more on classification, because it seemed the easier task: the label is a clear yes or no, and
+the metrics are easy to read. Regression is the more promising target in terms of use. A density map says
+how much a place gets photographed, not just whether it does, and that is what visitor management or a
+ranking of candidate places needs. The regression was therefore trained with the same
+features and folds, and its results are reported next to the classification ones.
+
+The grid has millions of land pixels and only 31\,933 of them are photographed, so negatives have to be
+sampled. A uniform sample of empty pixels would almost all fall far from any activity and make the task
+trivially easy. Instead, empty pixels were sampled with respect to the distance to the nearest photo taken:
+\begin{itemize}
+  \item 3000 empty pixels from each distance band to the nearest photographed pixel:
+        100--500\,m, 500--2000\,m and more than 2000\,m. Within each band the sample is
+        weighted by pixel area;
+  \item a further 0.5\% random sample of the empty pixels that lie inside areas with photo
+        activity (smoothed density above 0.5 photos/km$^2$). These hard negatives sit next to
+        photographed places.
+\end{itemize}
+Together with all photographed pixels this gives 79\,679 training pixels, of which 40\% are
+photographed.
+
+For every sampled pixel two groups of features were computed:
+\begin{itemize}
+  \item \textbf{AlphaEarth embedding:} the 64 bands \texttt{A00}--\texttt{A63} of the 2025 annual embedding,
+        sampled from Earth Engine at the pixel centre;
+  \item \textbf{OSM road network:} distance to the nearest major road (motorway, trunk, primary), local road
+        (secondary to residential and service roads) and walking path (pedestrian, footway, steps, path,
+        cycleway, track), plus the distance to and type of the nearest road of any kind. Distances were
+        computed in UTM zone 29N.
+\end{itemize}
+
+\subsection{Spatial 5-fold cross-validation}
+\label{sec:cv}
+Neighbouring pixels share both their embeddings and their photo activity, so a random split would
+reward a model for interpolating between neighbours \citep{roberts2017}. The aim here is the opposite:
+to predict photo activity in places the model has never seen. The country was therefore partitioned into
+non-overlapping blocks of four kinds (Figure~\ref{fig:folds}):
+\begin{itemize}
+  \item \textbf{Square blocks 25\,$\times$\,25\,km} for the rest of the country, with edges moved so that they do not cut through towns;
+  \item \textbf{Large and middle-size cities: circle blocks} (radius 20\,km for Lisbon and Porto,
+        5--6\,km for the others);
+  \item \textbf{Protected green areas: OSM boundaries};
+  \item \textbf{Small towns: OSM boundaries} (2.5\,km around each OSM city or town), kept whole inside one square.
+\end{itemize}
+Selected cities and one national park were fixed to each fold, so that every fold contains a
+different large or mid-size city and a different kind of natural landscape:
+\begin{enumerate}
+  \item Lisboa, Sintra, Cascais (park: Sintra-Cascais)
+  \item Porto (park: Peneda-Gerês)
+  \item Coimbra, Aveiro (park: Serra da Estrela)
+  \item Évora, Setúbal, Faro (park: Costa Vicentina)
+  \item Braga, Guimarães, Viseu (park: Douro valley)
+\end{enumerate}
+The remaining squares were assigned greedily, largest first, to the fold that was poorest in what the
+square brings. This balances the number of photographed pixels of each place type and the area across folds.
+Training pixels closer than 2\,km to any test pixel were dropped (about 2000 per fold).
+Each pixel was also labelled with a \emph{place type} (large city, mid-size city, small town, natural
+area, other rural), so that results can be broken down by setting (Table~\ref{tab:folds}).
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[c]{0.27\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{fold_map.jpg}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.70\linewidth}
+    \centering\small
+    \captionof{table}{Sampled pixels by fold and place type.}
+    \label{tab:folds}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{llrrrrrr}
+    \toprule
+    & fold & large & mid-size & natural & other & small & all \\
+    & & city & city & area & rural & town & \\
+    \midrule
+    empty
+      & 1 & 2692 & 183 & 1362 & 3755 & 2951 & 10943 \\
+      & 2 & 1837 &  89 & 1241 & 4016 & 3091 & 10274 \\
+      & 3 &    0 & 461 & 1782 & 3452 & 2867 &  8562 \\
+      & 4 &    0 & 422 & 1157 & 4054 & 2648 &  8281 \\
+      & 5 &    0 & 599 & 1559 & 3674 & 3854 &  9686 \\
+    \midrule
+    photographed
+      & 1 & 6039 & 120 &  548 & 1086 & 2320 & 10113 \\
+      & 2 & 3223 & 111 &  553 & 1087 & 2368 &  7342 \\
+      & 3 &    0 & 811 &  555 & 1086 & 2282 &  4734 \\
+      & 4 &    0 & 707 &  805 & 1088 & 2358 &  4958 \\
+      & 5 &    0 & 757 &  621 & 1100 & 2308 &  4786 \\
+    \midrule
+    all & & 13791 & 4260 & 10183 & 24398 & 27047 & 79679 \\
+    \bottomrule
+  \end{tabular}
+  \end{minipage}
+  \caption{Left: spatial cross-validation blocks, coloured by fold. Squares of 25\,km cover the
+  countryside; Lisbon and Porto appear as large circles, protected areas (e.g.\ Peneda-Gerês in the north,
+  Serra da Estrela in the centre, Costa Vicentina in the south-west) follow their OSM boundaries.}
+  \label{fig:folds}
+\end{figure}
+
+\subsection{Models and accuracy assessment}
+\textbf{Classification.} A gradient-boosted decision tree classifier, CatBoost \citep{prokhorenkova2018},
+was trained in each fold with the configuration
+\begin{center}\small
+\texttt{CatBoostClassifier(iterations=2400, depth=7, learning\_rate=0.05,}\\
+\texttt{l2\_leaf\_reg=5, auto\_class\_weights="Balanced")};
+\end{center}
+the type of the nearest road is passed as a categorical feature.
+Three feature sets were compared: plain embeddings, road network data only, and embeddings with road
+network data.
+
+\textbf{Regression.} A \texttt{CatBoostRegressor} with the same hyper-parameters and an RMSE loss was trained on
+log density ($\log(1+d)$) with the same folds.
+
+\textbf{Prediction map.} For the Lisbon fold (Lisboa, Sintra and Cascais circles) the embeddings of every
+30\,m land pixel were downloaded from Earth Engine (1\,456\,957 pixels). The road features were
+computed for each pixel, and the classifier and regressor trained on the other four folds were applied to all of them.
+
+All metrics are computed on out-of-fold predictions. For classification: average precision (AP), ROC AUC,
+F1 and balanced accuracy at a 0.5 threshold. They are reported per fold, as mean and standard deviation over
+folds, and per place type. For regression: RMSE, MAE, $R^2$ and the Spearman rank correlation between
+observed and predicted log density.
+
+%=====================================================================
+\section{Results and Discussion}
+
+\subsection{Classification}
+Table~\ref{tab:compare} compares the three feature sets. The first two models were run on an
+earlier version of the sample with fewer near-photo empty pixels (52\% photographed); the final model uses the
+full sample of Section~\ref{sec:sampling} (39\% photographed in the test folds). AP depends on the share of
+positives, so it is not comparable across the two samples; ROC AUC and balanced accuracy are less affected.
+
+\begin{table}[!h]
+  \centering
+  \small
+  \caption{CatBoost classifier, spatial 5-fold cross-validation (mean $\pm$ std over folds).}
+  \label{tab:compare}
+  \begin{tabular}{lccccc}
+    \toprule
+    features & photo share & AP & ROC AUC & F1 & balanced acc. \\
+    \midrule
+    road network data      & 0.524 & $0.793 \pm 0.040$ & $0.799 \pm 0.013$ & $0.732 \pm 0.052$ & $0.729 \pm 0.012$ \\
+    plain embeddings       & 0.524 & $0.853 \pm 0.034$ & $0.846 \pm 0.004$ & $0.761 \pm 0.041$ & $0.760 \pm 0.010$ \\
+    embeddings + roads     & 0.392 & $0.832 \pm 0.047$ & $\mathbf{0.882 \pm 0.012}$ & $0.746 \pm 0.044$ & $\mathbf{0.791 \pm 0.017}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+My main worry going into this comparison was that the road network alone would be enough to explain
+the target: photos are taken where people can get to, and a pixel next to a footpath is far more likely
+to be photographed than one in the middle of a field. Road distances alone do separate photographed from
+empty pixels reasonably well (ROC AUC 0.80). The embeddings still proved useful: alone they do better
+(0.85), and the two together reach 0.88. What
+a place looks like and how it can be reached are therefore partly complementary. The low standard
+deviation of the ROC AUC across folds shows that performance holds in every held-out region, from the Lisbon
+metropolitan area to the Alentejo and the northern mountains.
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[c]{0.60\linewidth}
+    \centering\small
+    \captionof{table}{Final metrics, embeddings and road network data, by fold and by place type.}
+    \label{tab:final}
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabular}{lrrrrrr}
+    \toprule
+    & pixels & photo sh. & AP & AUC & F1 & bal.\ acc. \\
+    \midrule
+    fold 1 & 21056 & 0.480 & 0.886 & 0.890 & 0.802 & 0.805 \\
+    fold 2 & 17616 & 0.417 & 0.862 & 0.888 & 0.763 & 0.797 \\
+    fold 3 & 13296 & 0.356 & 0.811 & 0.878 & 0.727 & 0.788 \\
+    fold 4 & 13239 & 0.374 & 0.836 & 0.894 & 0.754 & 0.803 \\
+    fold 5 & 14472 & 0.331 & 0.765 & 0.862 & 0.683 & 0.762 \\
+    \midrule
+    large city    & 13791 & 0.672 & 0.934 & 0.874 & 0.859 & 0.756 \\
+    mid-size city &  4260 & 0.588 & 0.918 & 0.894 & 0.852 & 0.793 \\
+    natural area  & 10183 & 0.303 & 0.737 & 0.861 & 0.632 & 0.734 \\
+    other rural   & 24398 & 0.223 & 0.664 & 0.861 & 0.594 & 0.731 \\
+    small town    & 27047 & 0.430 & 0.830 & 0.863 & 0.750 & 0.780 \\
+    \bottomrule
+  \end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.38\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{roc.jpg}
+    \caption{ROC curves of the out-of-fold predictions for each fold, and of the Lisbon model on the sampled
+    test pixels inside the Lisboa, Sintra and Cascais circles.}
+    \label{fig:roc}
+  \end{minipage}
+\end{figure}
+
+By place type (Table~\ref{tab:final}), ROC AUC stays between 0.86 and 0.89 everywhere, so the model
+ranks pixels equally well inside cities and in the countryside. AP and F1 are lower for natural and rural
+areas. This mainly reflects their lower share of photographed pixels; a photo in the countryside is also a
+rarer and more random event than a photo in a historic centre. The ROC curves (Figure~\ref{fig:roc}) of the
+five folds lie close together. Fold 5 (Braga, Guimarães, Viseu, Douro valley) is the hardest, and the Lisbon
+model scores an AUC of 0.86 and an AP of 0.93 on the 10\,284 sampled test pixels of its area.
+
+\paragraph{Prediction map for Lisbon.}
+Figure~\ref{fig:lisbon} shows the probability that a pixel is photographed, predicted for the whole Lisbon fold
+by a model that never saw any pixel within 2\,km of it. High values follow the dense urban fabric
+of Lisbon, the riverside, the beaches of Cascais and Costa da Caparica and the road network. The Monsanto
+forest park and the wooded Sintra hills stay low. The zoom on the south bank of the Tagus shows the
+transition between the built-up town, which receives high values, and the neighbouring marshes,
+farmland and industrial sites, which receive low ones. Sampled test pixels (dots, black rim =
+photographed) mostly match the colour beneath them.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}[b]{0.66\linewidth}
+    \includegraphics[width=\linewidth]{lisbon_pred.jpg}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.31\linewidth}
+    \includegraphics[width=\linewidth]{lisbon_zoom.jpg}
+  \end{subfigure}
+  \caption{Prediction map for Lisbon: P(photographed) from the classifier trained without fold 1, for
+  1\,456\,957 pixels (yellow = high). Right: zoom on the white rectangle.}
+  \label{fig:lisbon}
+\end{figure}
+
+Among the most confident errors, the empty pixels with the highest predicted probability lie almost all in
+the centres of Lisbon, Porto and Coimbra, in cells next to heavily photographed ones: attractive cells that
+happened to get no photo in the 21 months of data. A smaller number of high-probability pixels have no photo activity at all, several of them on the
+coast. These are the candidates the method was designed to find, and they can be checked one by one
+on imagery or street-level photos. Conversely, some pixels with high photo density get a very low
+probability, for example at Cabo de São Vicente, a famous cape whose surface is bare rock and scrub
+that looks like a hundred other cliffs on the coast.
+
+\subsection{Regression on log density}
+Table~\ref{tab:reg} and Figure~\ref{fig:hexbin} summarise the regression. Across folds the model reaches a
+mean $R^2$ of $0.625 \pm 0.085$ and a Spearman correlation of $0.729 \pm 0.062$. It works best in cities
+($\rho > 0.80$) and worst in rural areas ($\rho = 0.53$). The model under-predicts the highest
+densities (Figure~\ref{fig:hexbin}): it regresses towards the mean and rarely predicts above $\log(1+d)
+\approx 6$, while observed values reach 8.
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[c]{0.58\linewidth}
+    \centering\small
+    \captionof{table}{Regression on $\log(1+d)$, out of fold: by fold, by place type, and mean and std over folds.}
+    \label{tab:reg}
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabular}{lrrrrrr}
+    \toprule
+    & mean $y$ & pred. & RMSE & MAE & $R^2$ & $\rho$ \\
+    \midrule
+    fold 1 & 2.785 & 2.531 & 1.274 & 0.972 & 0.683 & 0.789 \\
+    fold 2 & 2.390 & 2.212 & 1.182 & 0.884 & 0.707 & 0.769 \\
+    fold 3 & 1.911 & 1.763 & 0.959 & 0.741 & 0.638 & 0.717 \\
+    fold 4 & 1.973 & 1.742 & 1.022 & 0.787 & 0.605 & 0.741 \\
+    fold 5 & 1.742 & 1.653 & 0.985 & 0.761 & 0.490 & 0.630 \\
+    \midrule
+    large city & 4.179 & 3.656 & 1.550 & 1.251 & 0.618 & 0.825 \\
+    mid-size city & 3.338 & 3.166 & 1.223 & 0.990 & 0.628 & 0.805 \\
+    natural area & 1.522 & 1.319 & 0.899 & 0.687 & 0.360 & 0.602 \\
+    other rural & 1.150 & 1.184 & 0.821 & 0.628 & 0.307 & 0.532 \\
+    small town & 2.295 & 2.087 & 1.132 & 0.870 & 0.497 & 0.698 \\
+    \midrule
+    mean & 2.160 & 1.980 & 1.085 & 0.829 & 0.625 & 0.729 \\
+    std & 0.423 & 0.377 & 0.137 & 0.097 & 0.085 & 0.062 \\
+    \bottomrule
+  \end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.40\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{reg_hexbin.jpg}
+    \caption{Observed vs predicted $\log(1+d)$, out of fold. The dashed line is the 1:1 line.}
+    \label{fig:hexbin}
+  \end{minipage}
+\end{figure}
+
+Applied to every pixel of the Lisbon fold (Figure~\ref{fig:residuals}), the regression gives a Spearman
+correlation of 0.78 on the sampled test pixels but only 0.47 over all 1\,456\,957 pixels. The full grid is
+dominated by low-activity land, where differences in density are small and noisy. The residuals map shows
+where the model expects more photos than were taken (red). These areas are the residential suburbs:
+Amadora, Agualva-Cacém, Odivelas, Barreiro and Montijo. They look like the city from orbit but are not
+where people take photos. Blue spots, where fewer photos were expected than were taken, concentrate on
+the main attractions: the palaces of Sintra, Belém and the historic centre of Lisbon, which draw far more
+visitors than their surroundings would suggest.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}[b]{0.49\linewidth}
+    \includegraphics[width=\linewidth]{reg_pred_map.jpg}
+    \caption{Predicted log density}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.49\linewidth}
+    \includegraphics[width=\linewidth]{reg_resid_map.jpg}
+    \caption{Residuals map (red: more photos expected than taken)}
+  \end{subfigure}
+  \caption{Regression on log density for the Lisbon fold, model trained on the other four folds.}
+  \label{fig:residuals}
+\end{figure}
+
+\subsection{Other experiments: averaged embeddings of POIs by type}
+\label{sec:poi}
+To see what the embeddings capture about touristic places, 400 OpenStreetMap points of interest of each of six
+types were sampled: viewpoints, archaeological sites, museums, ruins, castles/forts and picnic sites. The
+embedding of each type was averaged. Figure~\ref{fig:poi} shows them in the PCA space of all sampled pixels together with the cosine
+similarity of the class means. Museums and castles/forts (urban) are close to each other and far from
+archaeological sites and ruins (rural). Viewpoints are the most dispersed class (median cosine to their
+own mean 0.73, against 0.81--0.85 for the others), because a view can be had from a cliff, a hill or a city
+terrace. Pixels close to the museum and castle/fort means are photographed in 64\% and 58\% of cases,
+against 13\% and 20\% for the archaeological and ruins means. The embeddings separate urban heritage from rural heritage; the
+rural kind is far less photographed.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.56\linewidth]{poi_pca.jpg}\hfill
+  \includegraphics[width=0.42\linewidth]{poi_hist.jpg}
+  \caption{Averaged embeddings of POIs by type. Left: POIs in the first two principal components of the
+  embedding space (crosses: class means) and cosine similarity of class means. Right: cosine distance of
+  each class's POIs to their mean, against all sampled pixels (grey).}
+  \label{fig:poi}
+\end{figure}
+
+\paragraph{Limitations.}
+\begin{itemize}
+  \item Flickr users are not a representative sample of visitors \citep{martins2024}, and 21 months of data
+        give only 45\,617 deduplicated photos. Many attractive places are empty simply by chance.
+  \item The empty class is sampled by design, so absolute probabilities are relative scores, and AP and F1
+        depend on the sampling ratio. ROC AUC is the measure least affected by it.
+  \item Annual embeddings describe the surface, not the culture or the fame of a place. Events,
+        landmarks known for their history and seasonal activity are out of their reach.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusion}
+This work built a 30\,m photo activity raster for continental Portugal from 45\,617 deduplicated Flickr
+photos and tested how far AlphaEarth satellite embeddings explain it. Under a strict spatial cross-validation
+that holds out whole cities and national parks, a CatBoost classifier on embeddings and road network distances
+recognises photographed pixels with a ROC AUC of 0.88 (0.85 for embeddings alone, 0.80 for roads alone), so
+the embeddings add information that the road network does not carry. A
+regression ranks pixels by photo density with a Spearman correlation of 0.73. The map of the model trained without
+Lisbon follows the city's centre, waterfront and beaches. Its confident false positives, and the
+positive residuals of the regression, give a list of places that look photogenic but have not yet been photographed.
+
+Classification got most of the attention here because it was the easier task to set up and read. The regression
+on density is the more useful one, since it ranks places instead of only flagging them, and it is where
+further work should go, starting with its under-prediction of the busiest places.
+
+Future work could add a longer photo record or more platforms, use the neighbourhood of each pixel
+(embeddings averaged over a few hundred metres) and other years of embeddings, and test whether a model trained on
+Portugal transfers to another country. The target could also be normalised by tourism traffic or by
+population, so that the model learns how attractive a place is relative to the number of people around it,
+instead of mostly learning where many people are.
+
+\paragraph{Code.} The notebooks and scripts are available at
+\url{https://github.com/katchinsky/geotech26}.
+
+%=====================================================================
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\small
+
+\bibitem[Brown et~al.(2025)]{brown2025}
+Brown, C.~F., Kazmierski, M.~R., Pasquarella, V.~J., Rucklidge, W.~J., Samsikova, M., Zhang, C.,
+Shelhamer, E., Lahera, E., Wiles, O., Ilyushchenko, S., Gorelick, N., Zhang, L.~L., Alj, S., Schechter, E.,
+Askay, S., Guinan, O., Moore, R., Boukouvalas, A., \& Kohli, P. (2025).
+AlphaEarth Foundations: An embedding field model for accurate and efficient global mapping from sparse
+label data. \emph{arXiv preprint} arXiv:2507.22291.
+\url{https://doi.org/10.48550/arXiv.2507.22291}
+
+\bibitem[Gorelick et~al.(2017)]{gorelick2017}
+Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S., Thau, D., \& Moore, R. (2017).
+Google Earth Engine: Planetary-scale geospatial analysis for everyone.
+\emph{Remote Sensing of Environment}, 202, 18--27.
+\url{https://doi.org/10.1016/j.rse.2017.06.031}
+
+\bibitem[Martins \& Santos(2024)]{martins2024}
+Martins, M., \& Santos, A. (2024).
+Exploring the potential of Flickr user-generated content for tourism research: Insights from Portugal.
+\emph{European Journal of Tourism, Hospitality and Recreation}, 14(2), 258--272.
+\url{https://doi.org/10.2478/ejthr-2024-0019}
+
+\bibitem[OpenStreetMap contributors(2026)]{osm}
+OpenStreetMap contributors (2026). OpenStreetMap data extract for Portugal, distributed by Geofabrik GmbH.
+Retrieved 13 December 2026 from \url{https://download.geofabrik.de/europe/portugal/}
+
+\bibitem[Prokhorenkova et~al.(2018)]{prokhorenkova2018}
+Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A.~V., \& Gulin, A. (2018).
+CatBoost: Unbiased boosting with categorical features.
+In \emph{Advances in Neural Information Processing Systems 31 (NeurIPS 2018)}.
+\url{https://papers.nips.cc/paper_files/paper/2018/hash/14491b756b3a51daac41c24863285549-Abstract.html}
+
+\bibitem[Roberts et~al.(2017)]{roberts2017}
+Roberts, D.~R., Bahn, V., Ciuti, S., Boyce, M.~S., Elith, J., Guillera-Arroita, G., Hauenstein, S.,
+Lahoz-Monfort, J.~J., Schröder, B., Thuiller, W., Warton, D.~I., Wintle, B.~A., Hartig, F., \& Dormann, C.~F.
+(2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure.
+\emph{Ecography}, 40(8), 913--929.
+\url{https://doi.org/10.1111/ecog.02881}
+
+\bibitem[Zanaga et~al.(2022)]{zanaga2022}
+Zanaga, D., Van De Kerchove, R., Daems, D., De Keersmaecker, W., Brockmann, C., Kirches, G., Wevers, J.,
+Cartus, O., Santoro, M., Fritz, S., Lesiv, M., Herold, M., Tsendbazar, N.-E., Xu, P., Ramoino, F., \& Arino, O.
+(2022). \emph{ESA WorldCover 10 m 2021 v200}. Zenodo.
+\url{https://doi.org/10.5281/zenodo.7254221}
+
+\bibitem[Wood et~al.(2013)]{wood2013}
+Wood, S.~A., Guerry, A.~D., Silver, J.~M., \& Lacayo, M. (2013).
+Using social media to quantify nature-based tourism and recreation.
+\emph{Scientific Reports}, 3, 2976.
+\url{https://doi.org/10.1038/srep02976}
+
+\end{thebibliography}
+
+\end{document}

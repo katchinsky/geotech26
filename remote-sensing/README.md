@@ -107,3 +107,47 @@ these environment variables before starting Jupyter:
 - `hw1.ipynb`: the notebook. Run it from inside `homework/`; it reads `../data/homework` and writes `../outputs/homework`.
 - `labeling/`: the QGIS project (`labels.qgz`) and the hand-drawn labels (`labels.gpkg`).
 - `report/`: the LaTeX report (`report.tex`, `report.pdf`), its outline and figures.
+
+## Project: photo activity prediction using Earth embeddings
+
+`project/` holds the course project: can AlphaEarth satellite embeddings tell where people take photos in Portugal?
+Geotagged Flickr photos (Jan 2025 – Oct 2026) are rasterised on a 30 m grid, each pixel gets its 64-band
+[AlphaEarth](https://arxiv.org/abs/2507.22291) embedding for 2025 and distances to OpenStreetMap roads, and CatBoost
+predicts whether a pixel is photographed (classification) and how dense the photos around it are (regression).
+Models are scored with spatial 5-fold cross-validation, one fold per region, so test pixels are never next to
+training pixels.
+
+Results under spatial cross-validation:
+
+| features | ROC AUC | average precision |
+|---|---|---|
+| roads only | 0.80 | 0.79 |
+| embeddings only | 0.85 | 0.85 |
+| embeddings + roads | 0.88 | 0.83 |
+
+The regression on log photo density reaches R² 0.63 (Spearman 0.73). See `project/report/report.pdf` for the full
+write-up and `project/slides.pdf` for the presentation.
+
+| File | What it does |
+|---|---|
+| `flickr_download.ipynb` | downloads the Flickr photos day by day, deduplicates them (one photo per user per 30 m cell) and writes `outputs/photos.tif` (photo count and smoothed density) |
+| `train.ipynb` | the main pipeline: samples empty pixels, fetches embeddings, adds road features, builds the spatial folds, trains and scores the classifiers, maps Lisbon, compares OSM attraction types in embedding space |
+| `hotspot_clusters.ipynb` | earlier exploration: k-means and PCA of hotspot embeddings, grid resolution, first regression and classification runs, transfer between cities |
+| `eda_kmeans.py` | k-means and PCA of the photographed pixels for the report's exploratory analysis; labels clusters with ESA WorldCover |
+| `photo_density.py` | script version of the deduplication and density raster |
+| `report/` | the LaTeX report (`report.tex`, `report.pdf`) and its figures |
+
+To run it:
+
+```bash
+export FLICKR_API_KEY=...        # https://www.flickr.com/services/api/keys/
+export GEE_PROJECT=...           # Google Cloud project registered for Earth Engine
+uv run python -c "import ee; ee.Authenticate()"   # once
+cd project && uv run jupyter lab                   # flickr_download.ipynb, then train.ipynb
+```
+
+- The OSM extract (`outputs/osm/portugal.shp.zip`) comes from
+  [Geofabrik](https://download.geofabrik.de/europe/portugal/).
+- Downloads, rasters, embeddings and intermediate `.pkl` files go to `outputs/` and stay out of git (about 2 GB).
+- The large interactive Folium maps were removed from the notebook outputs to keep the files small; rerunning the
+  cells writes them to `outputs/*.html`.
