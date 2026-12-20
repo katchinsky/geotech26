@@ -1,0 +1,20 @@
+# Large inputs and intermediate state (Flickr downloads, rasters, OSM extracts)
+*.pkl
+*.npy
+*.qgz
+outputs/
+hotspots.html
+
+# Scratch notebook with old API output; flickr_download.ipynb replaces it
+Untitled.ipynb
+
+# Course material and notes
+Practical_Project.pdf
+flickr-portugal.pdf
+touristic places discovery over earth embeddings.md
+download_yfcc100m.py
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out

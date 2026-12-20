@@ -20,6 +20,11 @@ dependencies = [
     "torch>=2.4",           # Lab 4 U-Net (uses mps / cuda when available)
     "torchvision>=0.19",    # ImageNet ResNet-18 backbone
     "catboost>=1.2.10",
+    "folium>=1.0.0",
+    "earthengine-api>=1.7.56",
+    "geemap>=0.37.2",
+    "geopy>=2.5.0",
+    "tqdm>=4.70.1",
 ]
 
 [dependency-groups]
